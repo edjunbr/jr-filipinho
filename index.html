@@ -1,5 +1,4 @@
-
-  <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
@@ -1290,4 +1289,121 @@ class GameManager{
     el.innerHTML='<div class="janela"><h2>⏸ Jogo pausado</h2><div class="bts col"></div></div>';try{speechSynthesis.cancel();}catch(e){}
     const add=(t,c,f)=>{const b=document.createElement('button');b.textContent=t;b.className=c;b.onclick=()=>{this.audio.sfx('ui');f();};el.querySelector('.bts').appendChild(b);};
     add('CONTINUAR','',()=>this.continuar());
-    add('CONFIGURAÇÕES
+    add('CONFIGURAÇÕES','sec',()=>{
+      // guarda o que estava aberto (minigame) e mostra as configurações por cima
+      if(this.ui.aberto){this.ui.aviso('Termine a tarefa aberta para mudar as configurações.','#b45309');return;}
+      el.classList.add('hide');this.configuracoes(()=>this.pausar());});
+    add('SALVAR JOGO','sec',()=>this.ui.aviso(this.salvar()?'Jogo salvo!':'Este navegador bloqueou o salvamento.'));
+    add('SAIR PARA O MENU','perigo',()=>{this.salvar();this.menu();});
+  }
+  continuar(){this.pausado=false;$('pausa').classList.add('hide');}
+  fimDoDia(){
+    const d=this.dados,s=d.stats,aluguel=60,energia=25,desp=aluguel+energia+s.pecas,lucro=s.fat-desp;
+    const media=s.notas.length?s.notas.reduce((a,b)=>a+b,0)/s.notas.length:0;
+    if(s.notas.length>=3&&s.notas.every(n=>n>=4)&&!s.perdidos)this.conq.ganhar('diap');
+    this.serv.cancelar();this.cli.limpar();this.esperando=false;
+    d.dinheiro-=aluguel+energia;
+    const resumo=!s.notas.length?'Dia parado. Amanhã melhora!':media>=4.3?'Dia excelente, patrão!':media>=3?'Dia honesto. Dá pra caprichar mais.':'Dia complicado. Atenção aos detalhes.';
+    const html=`<p>${resumo}</p><div class="linha"><span>Faturamento</span><b>R$ ${s.fat}</b></div>
+      <div class="linha"><span>Despesas (aluguel ${aluguel}, energia ${energia}, peças ${s.pecas})</span><b>R$ ${desp}</b></div>
+      <div class="linha"><span>Lucro do dia</span><b style="color:${lucro>=0?'#4ade80':'#f87171'}">R$ ${lucro}</b></div>
+      <div class="linha"><span>Avaliação média</span><b>${media?media.toFixed(1)+' ★':'—'}</b></div>
+      <div class="linha"><span>Clientes perdidos</span><b>${s.perdidos}</b></div>
+      <div class="linha"><span>Reputação</span><b>${Math.round(d.rep)}/100</b></div>
+      <p><b>Serviços (${s.servicos.length})</b><br>${s.servicos.join('<br>')||'Nenhum'}</p>`;
+    d.dia++;d.minuto=480;d.stats=SaveManager.stats();this.arrumadas=new Set();this.salvar();
+    this.ui.dono=null;this.ui.descartar();this.ui.modal(`Fim do expediente — Dia ${d.dia-1}`,html,[{t:'Próximo dia ▶',f:()=>{this.player.reset();this.cli.proximo=8;}},{t:'Menu',c:'sec',f:()=>this.menu()}],false,()=>{this.player.reset();this.cli.proximo=8;});
+  }
+
+  /* ---- atualização ---- */
+  update(dt){
+    const d=this.dados,jogando=this.modo==='jogo'&&!this.pausado;
+    if(!jogando){
+      if(this.modo==='menu'){animar(this.player.h,'parado',dt);this.player.h.br[0].rotation.x=-.5;this.player.h.an[0].rotation.x=-1.2;this.clima(720);}
+      return;
+    }
+    const vazia=!this.cli.lista.length&&!this.serv.atual;
+    if(!vazia||this.tutorial.ativo())this.esperando=false;
+    // velocidade do relógio: 1 min de jogo por segundo; serviço mais lento; esperando, acelerado
+    const vel=this.tutorial.ativo()?0:this.esperando?10:this.ui.aberto?.35:1,dtJogo=dt*vel;
+    d.minuto=Math.min(1080,d.minuto+dtJogo);
+    this.player.update(dt,!this.ui.aberto);
+    this.cli.update(this.ui.aberto&&this.serv.atual?dt:dt*(this.esperando?3:1),this.ui.aberto?dtJogo*.5:dtJogo);
+    this.tutorial.update();
+    if(d.minuto>=1080&&!this.serv.atual&&!this.ui.aberto&&!this.cli.lista.length)this.fimDoDia();
+    else if(d.minuto>=1080&&!this.serv.atual&&!this.ui.aberto)this.cli.lista.forEach(c=>c.estado==='esperando'&&this.cli.despedir(c));
+    // loja vazia
+    if(vazia&&!this.tutorial.ativo()){
+      this.vaziaT+=dt;
+      if(this.vaziaT>14){this.vaziaT=rnd(-25,0);this.dialogo.falar('vazia');this.player.gesticular(pick(['cocar','cocar','celular']),2.5);}
+    }else this.vaziaT=0;
+    // sujeira aparece de vez em quando
+    if(!this.tutorial.ativo()&&this.sujeiras.length<3&&Math.random()<dtJogo/90){
+      const s=new THREE.Mesh(new THREE.CircleGeometry(rnd(.25,.4),9),new THREE.MeshBasicMaterial({color:0x5a4632,transparent:true,opacity:.65}));
+      s.rotation.x=-Math.PI/2;s.position.set(rnd(-6.5,1.5),.02,rnd(-4,0));this.scene.add(s);this.sujeiras.push(s);}
+    // desafio: chuva
+    if(this.chuvaT>0)this.chuvaT-=dt;else if(!this.tutorial.ativo()&&Math.random()<dtJogo/420){this.chuvaT=35;this.ui.aviso('🌧 Chuva chegando! Cliente molhado tem menos paciência.','#1e3a8a');this.cli.lista.forEach(c=>c.pac*=.85);}
+    this.clima(d.minuto);
+    // som ambiente
+    this.ambT-=dt;if(this.ambT<=0){this.ambT=rnd(2,6);this.audio.sfx('ambiente');}
+    this.hud(vazia);
+  }
+  clima(min){
+    const t=clamp((min-480)/600,0,1),tarde=Math.max(0,(t-.65)/.35),chove=this.chuvaT>0&&this.modo==='jogo';
+    const ceu=new THREE.Color(0x87c6f0).lerp(new THREE.Color(0xf08a5d),tarde);if(chove)ceu.set(0x66758a);
+    this.scene.background.copy(ceu);this.scene.fog.color.copy(ceu);
+    this.sol.position.set(-12+24*t,16-tarde*9,9);this.sol.intensity=(chove?.35:.75)-tarde*.3;this.sol.color.set(0xffffff).lerp(new THREE.Color(0xff9a55),tarde);
+    this.hemi.intensity=.75-tarde*.2;this.chuva.visible=chove;
+  }
+  hud(vazia){
+    const d=this.dados,h=d.minuto/60|0,m=d.minuto%60|0,s=this.serv.atual;
+    const topo=`<b>🕗 ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}</b> · Dia ${d.dia}<br>Hoje: <b>R$ ${d.stats.fat}</b> · Caixa R$ ${d.dinheiro}<br>Reputação ${'★'.repeat(Math.max(1,Math.round(d.rep/20)))} ${Math.round(d.rep)}<br>⚡ Energia ${Math.round(this.player.energia)}%`;
+    let obj,prog=0;
+    const esperando=this.cli.lista.find(c=>c.estado==='esperando');
+    if(this.tutorial.ativo()){const i=this.tutorial.i;obj=`<b>Tutorial ${i+1}/7</b> — ${TUTO[i]}`;if(s)obj+=`<br>${this.serv.passo()?.texto||''}`;prog=i/7;}
+    else if(s){obj=`<b>${SERVICOS[s.c.servico].nome}</b> — ${s.c.nome}<br>${this.serv.passo()?.texto||''}`;prog=s.i/s.passos.length;}
+    else if(esperando){obj=`Atenda <b>${esperando.nome}</b>`;prog=Math.max(0,esperando.pac/esperando.paciencia);obj+=' (barra = paciência)';}
+    else{obj=vazia?'Loja vazia: organize, limpe, tome um café ou espere.':'Cliente a caminho...';prog=(d.minuto-480)/600;}
+    const set=(id,v)=>{const e=$(id);if(e._v!==v){e._v=v;e.innerHTML=v;}};
+    set('topo',topo);set('obj',`${obj}<div id="barra"><i style="width:${Math.round(prog*100)}%"></i></div>`);
+    $('bPular').classList.toggle('hide',!this.tutorial.ativo());
+    $('bEsperar').classList.toggle('hide',!vazia||this.tutorial.ativo());$('bEsperar').style.background=this.esperando?'#16a34a':'';
+    const a=this.alvo(),dica=$('dica');dica.classList.toggle('hide',!a);if(a)set('dica',(toque?'👆 ':'[E] ')+a.t);
+    // seta do objetivo
+    let pos=null;const passo=this.serv.passo(),tut=this.tutorial.ativo()&&this.tutorial.estacao();
+    if(passo)pos=EST[passo.estacao];else if(tut)pos=EST[tut];
+    else if(esperando){const p=esperando.h.root.position;pos={x:p.x,z:p.z};}
+    else if(this.tutorial.ativo()&&this.tutorial.i===0)pos=EST.cafe;
+    this.seta.visible=this.anel.visible=!!pos;
+    if(pos){const t=performance.now()/250;this.seta.position.set(pos.x,2.5+Math.sin(t)*.12,pos.z);this.anel.position.set(pos.x,.06,pos.z);this.anel.scale.setScalar(1+Math.sin(t)*.08);}
+  }
+  loop(t){
+    requestAnimationFrame(x=>this.loop(x));
+    const bruto=(t-this.relogio)/1000;this.relogio=t;const dt=clamp(bruto,0,.05);
+    try{
+      this.update(dt);this.cam.update(dt);this.ui.update(dt);
+      if(this.modo==='jogo'&&!this.pausado){this.autoSaveT+=dt;if(this.autoSaveT>=30){this.autoSaveT=0;this.salvar();}}
+      if(!this.pausado){
+        [this.fest,this.agua].forEach(p=>this.particulas(p,dt));
+        if(this.chuva.visible){const a=this.chuva.geometry.attributes.position.array;for(let i=1;i<a.length;i+=3){a[i]-=12*dt;if(a[i]<0)a[i]=9;}this.chuva.geometry.attributes.position.needsUpdate=true;}
+        // carros passando na rua
+        if(this.ruaT>0)this.ruaT-=dt;else{this.rua.position.x+=9*dt;this.rua.userData.rodas.forEach(r=>r.rotation.x-=dt*14);if(this.rua.position.x>36){this.rua.position.x=-36;this.ruaT=rnd(6,18);if(Math.random()<.2)this.audio.sfx('buzina');}}
+        // porta automática
+        const perto=[this.player.pos,...this.cli.lista.map(c=>c.h.root.position)].some(p=>Math.abs(p.x)<1.6&&Math.abs(p.z-7)<1.6);
+        if(perto!==this.portaAberta){this.portaAberta=perto;if(this.modo==='jogo')this.audio.sfx('porta');}
+        this.world.porta.forEach((p,i)=>{const alvo=(i?1:-1)*(perto?1.5:.57);p.position.x+=(alvo-p.position.x)*Math.min(1,dt*6);});
+      }
+      if(!this.contextoPerdido)this.renderer.render(this.scene,this.cam.cam);
+    }catch(e){console.error(e);if(!this.erroMostrado){this.erroMostrado=true;this.ui.aviso('Ocorreu um erro: '+e.message,'#b91c1c');}}
+    // qualidade automática
+    if(this.cfg.qualidade==='auto'&&!document.hidden&&bruto<.5){this.fpsT+=bruto;this.fpsN++;
+      if(this.fpsT>4){if(this.fpsN/this.fpsT<42&&this.nivelAuto<2){this.nivelAuto++;this.qualidade();}this.fpsT=0;this.fpsN=0;}}
+  }
+}
+
+try{const jogo=new GameManager();if(location.hash==='#teste')window.__jogo={jogo,EST};}
+catch(e){console.error(e);document.body.innerHTML='<p style="padding:30px">Não foi possível iniciar o 3D neste aparelho: '+e.message+'</p>';}
+})();
+</script>
+</body>
+</html>
