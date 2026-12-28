@@ -1,292 +1,139 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<title>JR Filipinho</title>
-<meta name="claude:search" content="Jogo 3D no navegador: simulador de trabalho em uma loja brasileira de para-brisas e acessórios automotivos. O jogador atende clientes, faz trocas em minigames, vende produtos e melhora a loja.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#10151f">
-<meta name="description" content="JR Filipinho — simulador 3D de uma loja de vidros e acessórios automotivos.">
+<html lang="pt-BR"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>JR Filipinho 3D</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-html,body{width:100%;height:100%;overflow:hidden;background:#10151f;color:#fff;font-family:system-ui,Segoe UI,Roboto,sans-serif}
-canvas{display:block;touch-action:none}
-#jogo{position:fixed;inset:0}
-.hide{display:none!important}
-button{font:700 15px system-ui,sans-serif;border:0;border-radius:12px;padding:12px 18px;background:#ffc21a;color:#18202c;cursor:pointer;touch-action:manipulation;box-shadow:0 3px 0 #0005}
-button:active{transform:translateY(2px);box-shadow:none}
-button.sec{background:#33415a;color:#fff}
-button.perigo{background:#d94141;color:#fff}
-#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
-.cx{position:absolute;background:#111a29d9;border:1px solid #ffffff22;border-radius:12px;padding:7px 11px;font-size:13px;line-height:1.45}
-#topo{left:8px;top:8px}
-#obj{left:50%;top:78px;transform:translateX(-50%);width:min(440px,94vw);text-align:center}
-#barra{height:5px;background:#fff2;border-radius:3px;margin-top:5px;overflow:hidden}
-#barra i{display:block;height:100%;background:#ffc21a}
-#bPausa{position:absolute;right:8px;top:8px;pointer-events:auto}
-#bReabrir{display:none}
-#bReabrir.visivel{display:block}
-#extras{position:absolute;right:8px;top:60px;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
-#extras button{font-size:12px;padding:8px 10px}
-#dica{left:50%;bottom:18px;transform:translateX(-50%);pointer-events:auto;cursor:pointer;background:#ffc21aee;color:#18202c;font-weight:800;white-space:nowrap}
-#controles{left:8px;bottom:8px;font-size:11px;opacity:.75}
-.balao{position:fixed;transform:translate(-50%,-100%);background:#fff;color:#141b27;padding:7px 11px;border-radius:13px;font-weight:700;font-size:13px;max-width:210px;text-align:center;pointer-events:none;z-index:6}
-#joy{position:fixed;left:20px;bottom:24px;width:120px;height:120px;border-radius:50%;background:#fff2;border:2px solid #fff5;z-index:7;touch-action:none}
-#joy i{position:absolute;left:35px;top:35px;width:46px;height:46px;border-radius:50%;background:#fffc}
-.acao{position:fixed;right:18px;width:74px;height:74px;border-radius:50%;z-index:7;font-size:13px;padding:0}
-#bUsar{bottom:30px}
-#bCorre{bottom:116px;background:#33415a;color:#fff}
-#modal,#pausa{position:fixed;inset:0;background:#070b12b8;display:flex;align-items:center;justify-content:center;z-index:20;padding:10px}
-#pausa{z-index:30}
-.janela{background:#1a2435;border:1px solid #ffffff22;border-radius:18px;padding:16px;width:min(480px,100%);max-height:96vh;overflow:auto;text-align:center;animation:entra .22s ease-out}
-@keyframes entra{from{opacity:0;transform:translateY(20px) scale(.96)}}
-.janela{position:relative}.fechar-modal{position:absolute;right:10px;top:10px;width:38px;height:38px;padding:0;border-radius:10px;background:#d94141;color:#fff;font-size:23px;line-height:1;z-index:2}.janela h2{color:#ffc21a;font-size:20px;margin:0 42px 8px 0}
-.janela p{font-size:14px;line-height:1.5;margin:6px 0}
-.bts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
-.bts.col{flex-direction:column}
-#menu{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:4vh 10px;pointer-events:none}
-#menu h1{font-size:clamp(34px,9vw,76px);color:#ffc21a;text-shadow:0 5px 0 #a82b1e,0 10px 24px #000a;letter-spacing:1px;text-align:center;line-height:1}
-#menu h1 small{display:block;font-size:14px;color:#fff;text-shadow:0 2px 6px #000;letter-spacing:4px;margin-top:12px}
-#menu .bts{pointer-events:auto;max-width:520px}
-#menu button{min-width:200px}
-.linha{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;font-size:13px;border-bottom:1px solid #fff1;padding:6px 0}
-.linha button{font-size:12px;padding:8px 10px;white-space:nowrap}
-.medalha{display:flex;gap:10px;align-items:center;text-align:left;padding:7px;border-radius:10px;background:#ffffff0d;margin:5px 0;font-size:13px}
-.medalha b{font-size:26px}
-.medalha.bloq{opacity:.4;filter:grayscale(1)}
-input[type=range]{width:170px}
-select{padding:6px;border-radius:8px}
-#mini canvas{margin:8px auto;background:#0d1420;border-radius:14px;max-width:100%}
-#aviso{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:40;background:#16a34a;padding:10px 16px;border-radius:14px;font-weight:700;font-size:14px;text-align:center;width:max-content;max-width:92vw;pointer-events:none}
-@media(max-width:600px){#controles{display:none}#dica{bottom:170px}#topo{font-size:12px}#obj{top:96px;font-size:12px}}
-
-/* Acabamento visual e ergonomia: camada adicional sem alterar a identidade do jogo. */
-:root{color-scheme:dark;--ouro:#ffc21a;--painel:rgba(13,22,36,.88);--linha:rgba(255,255,255,.16)}
-body{overscroll-behavior:none}
-button{transition:filter .15s ease,transform .15s ease,box-shadow .15s ease;outline-offset:3px}
-button:hover{filter:brightness(1.09)}
-button:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.cx{background:var(--painel);border:1px solid var(--linha);box-shadow:0 8px 24px #0003;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
-#topo{min-width:178px}
-#obj{background:rgba(13,22,36,.92);border-color:#ffc21a66;box-shadow:0 8px 28px #0005}
-#barra{height:7px;background:#ffffff26}
-#barra i{background:linear-gradient(90deg,#ff9d00,#ffe16b);box-shadow:0 0 10px #ffc21a88;transition:width .2s ease}
-#dica{box-shadow:0 5px 18px #0006;border:1px solid #fff8;animation:pulsa 1.8s ease-in-out infinite}
-@keyframes pulsa{50%{filter:brightness(1.12);transform:translateX(-50%) scale(1.035)}}
-#menu{background:linear-gradient(180deg,rgba(5,10,18,.12),rgba(5,10,18,.62));padding-top:max(4vh,env(safe-area-inset-top));padding-bottom:max(4vh,env(safe-area-inset-bottom))}
-#menu h1{filter:drop-shadow(0 8px 18px #0008)}
-#menu .bts{width:min(520px,96vw);gap:10px}
-#menu button{min-height:50px;flex:1 1 220px;border:1px solid #ffffff22}
-.janela{background:linear-gradient(145deg,#202d43,#151e2e);border-color:#ffffff2b;box-shadow:0 22px 70px #0009}
-.janela h2{letter-spacing:.2px;text-shadow:0 2px 12px #ffc21a33}
-#joy{left:max(18px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));background:radial-gradient(circle,#ffffff18,#ffffff08);box-shadow:0 8px 26px #0004;backdrop-filter:blur(4px)}
-#joy i{box-shadow:0 3px 12px #0005;border:2px solid #fff8}
-.acao{right:max(18px,env(safe-area-inset-right));box-shadow:0 6px 20px #0005;border:2px solid #ffffff55;font-weight:900}
-#bUsar{background:linear-gradient(145deg,#ffdb54,#f5a900)}
-#bCorre{background:linear-gradient(145deg,#405575,#26364e)}
-#bPausa{box-shadow:0 5px 16px #0005}
-#extras button{box-shadow:0 4px 14px #0004}
-#aviso{box-shadow:0 8px 26px #0005;border:1px solid #ffffff55;backdrop-filter:blur(8px)}
-.balao{box-shadow:0 5px 18px #0005;border:1px solid #0002}
-@media(max-width:600px){
-  #topo{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));font-size:11px;padding:6px 9px}
-  #obj{top:100px;width:min(94vw,440px);padding:8px 10px}
-  #extras{right:max(8px,env(safe-area-inset-right));top:62px}
-  #extras button{min-height:38px}
-  #bPausa{right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top))}
-  #dica{bottom:calc(166px + env(safe-area-inset-bottom));max-width:90vw;white-space:normal;text-align:center}
-  .acao{width:68px;height:68px}
-  #bUsar{bottom:calc(24px + env(safe-area-inset-bottom))}
-  #bCorre{bottom:calc(104px + env(safe-area-inset-bottom))}
-  .janela{max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:14px}
-}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
-
-</style>
-</head>
-<body>
-<div id="jogo"></div>
-<div id="hud" class="hide">
-  <div class="cx" id="topo"></div>
-  <div class="cx" id="obj"></div>
-  <button id="bPausa" class="sec">⏸ Pausa</button>
-  <div id="extras">
-    <button id="bReabrir" class="sec">📋 Reabrir atendimento</button>
-    <button class="sec" id="bEsperar">⏩ Esperar</button>
-    <button class="sec" id="bCelular">📱 Celular</button>
-    <button class="sec hide" id="bPular">Pular tutorial</button>
-  </div>
-  <div class="cx hide" id="dica"></div>
-  <div class="cx" id="controles">WASD anda · Shift corre · arraste o mouse para girar · E ou clique interage · ESC pausa</div>
-</div>
-<div id="toque" class="hide"><div id="joy"><i></i></div><button class="acao" id="bUsar">USAR</button><button class="acao" id="bCorre">CORRER</button></div>
-<div id="menu" class="hide">
-  <h1>JR FILIPINHO<small>VIDROS E ACESSÓRIOS AUTOMOTIVOS</small></h1>
-  <div class="bts">
-    <button id="mJogar">▶ JOGAR</button><button class="sec" id="mConq">🏅 CONQUISTAS</button>
-    <button class="sec" id="mConf">⚙ CONFIGURAÇÕES</button><button class="sec" id="mComo">❓ COMO JOGAR</button>
-  </div>
-</div>
-<div id="modal" class="hide"></div>
-<div id="pausa" class="hide"></div>
-<div id="aviso" class="hide"></div>
-
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#10151f;font-family:Arial,sans-serif;touch-action:none}
+canvas{display:block}
+#hud{position:fixed;top:12px;left:12px;z-index:5;background:rgba(0,0,0,.55);color:#fff;padding:9px 13px;border-radius:12px;font-weight:bold;font-size:17px}
+#cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-size:22px;z-index:4;text-shadow:0 1px 3px #000}
+#prompt{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:5;background:rgba(0,0,0,.65);color:#ffe45e;padding:8px 14px;border-radius:20px;font-weight:bold;display:none;white-space:nowrap}
+#joy{position:fixed;left:22px;bottom:24px;width:118px;height:118px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.45);z-index:6}
+#knob{position:absolute;left:34px;top:34px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.75)}
+#btn{position:fixed;right:24px;bottom:38px;width:86px;height:86px;border-radius:50%;border:3px solid #fff;background:#ffb300;color:#222;font-weight:bold;font-size:16px;z-index:6}
+#start{position:fixed;inset:0;z-index:10;background:linear-gradient(#123,#10151f);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px}
+#start h1{font-size:42px;color:#ffe45e}
+#start p{font-size:18px;line-height:1.45}
+#play{background:#ffb300;border:0;border-radius:16px;padding:16px 42px;font-size:22px;font-weight:bold}
+</style></head><body>
+<div id="hud">💰 R$ 0 • Vendas 0/10</div><div id="cross">+</div><div id="prompt"></div>
+<div id="joy"><div id="knob"></div></div><button id="btn">PEGAR</button>
+<div id="start"><h1>🚗 JR Filipinho</h1><p>Loja de vidros e acessórios automotivos.<br>Ande com o joystick, arraste pra olhar.<br>Pegue um produto e leve até o balcão pra vender!</p><button id="play">▶ JOGAR</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-(()=>{
-'use strict';
-if(typeof THREE==='undefined'){document.body.innerHTML='<p style="padding:30px">Não consegui carregar o Three.js. Confira a internet e recarregue a página.</p>';return;}
-
-/* ============ DADOS EDITÁVEIS (preços, veículos, produtos, falas...) ============ */
-const PERSONAGEM={nome:'JR FILIPINHO',pele:0x5b3826,camisa:0x1f4fa3,calca:0x252b36,sapato:0x17120f,cabelo:0x120d0a};
-
-// Para adicionar um veículo: copie uma linha e mude os valores.
-const VEICULOS={
-  popular:{nome:'Carro popular',cor:0xd9372c,larg:1.65,comp:3.7,alt:1.45,porta:false,dif:1,precoPB:450,custoPB:190,req:null},
-  sedan:  {nome:'Sedan',        cor:0xc9ced6,larg:1.75,comp:4.4,alt:1.45,porta:true, dif:1.2,precoPB:620,custoPB:260,req:null},
-  suv:    {nome:'SUV',          cor:0x1f6b52,larg:1.95,comp:4.4,alt:1.8, porta:false,dif:1.4,precoPB:780,custoPB:340,req:'suv'},
-  sensor: {nome:'Sedan com sensor de chuva',cor:0x2b4a7d,larg:1.75,comp:4.4,alt:1.45,porta:true,dif:1.5,precoPB:920,custoPB:400,req:'calib',sensor:true},
-  camera: {nome:'SUV com câmera no para-brisa',cor:0x222327,larg:1.95,comp:4.4,alt:1.8,porta:false,dif:1.7,precoPB:1150,custoPB:520,req:'calib',camera:true}
-};
-// Produtos e peças: preço de venda, custo no fornecedor, estoque inicial
-const PRODUTOS={
-  lampada:{nome:'Lâmpada de farol',preco:45,custo:15,ini:5},
-  lanterna:{nome:'Lanterna traseira',preco:190,custo:85,ini:3},
-  fusivel:{nome:'Fusível',preco:12,custo:3,ini:10},
-  calha:{nome:'Jogo de calhas',preco:130,custo:55,ini:3},
-  acessorio:{nome:'Acessório (palheta/tapete)',preco:70,custo:28,ini:5}
-};
-// Serviços: nome, preço base de mão de obra e o que o cliente diz
-const SERVICOS={
-  parabrisa:{nome:'Trocar para-brisa',preco:0,falas:['Uma pedra pegou no vidro e trincou tudo!','O para-brisa rachou de ponta a ponta.']},
-  lampada:{nome:'Lâmpada de farol',preco:80,falas:['Um farol meu apagou.','De noite só um lado da frente ilumina.']},
-  lanterna:{nome:'Lanterna traseira',preco:290,falas:['Bateram na minha lanterna de trás.','Me avisaram que a luz traseira está quebrada.']},
-  fusivel:{nome:'Fusível',preco:65,falas:['O som e o acendedor morreram do nada.','Parou tudo no painel, mas a bateria está boa.']},
-  calha:{nome:'Calha de chuva',preco:170,falas:['A calha da janela quebrou.','Quando chove entra água pela fresta; a calha soltou.']},
-  venda:{nome:'Venda no balcão',preco:0,falas:[]}
-};
-const PEDIDOS={lampada:'Quero levar uma lâmpada de farol.',lanterna:'Preciso comprar uma lanterna traseira.',fusivel:'Tem fusível aí? Quero levar um.',calha:'Vim comprar um jogo de calhas.',acessorio:'Quero uma palheta nova, a minha só espalha água.'};
-// Para adicionar falas: coloque mais frases nas listas
-const FALAS={
-  mulher:['Opa, eu...','Olha a varoa aí'],homem:['Esse não é cuiudo'],
-  vazia:['Hoje tá osso...','Cadê os cliente, meu Deus?'],
-  parabrisa:['Aí sim, serviço bom!','Bora trocar esse vidro!'],
-  fim:['Ficou zero, patrão!','Pode jogar água que não vaza!'],
-  erro:['Ih, deu ruim...','Calma que eu resolvo!'],
-  pago:['Aí sim, obrigado, volta sempre!']
-};
-const PERFIS={
-  tranquilo:{rotulo:'tranquilo',pac:220,margem:1.1},
-  apressado:{rotulo:'apressado',pac:100,margem:1.25},
-  conversador:{rotulo:'gosta de conversar',pac:180,margem:1.1},
-  negociador:{rotulo:'pechincha tudo',pac:170,margem:.92},
-  exigente:{rotulo:'exigente',pac:160,margem:1.2},
-  retorno:{rotulo:'cliente que voltou',pac:200,margem:1.2}
-};
-const NOMES_F=['Dona Cida','Jéssica','Patrícia','Luana','Sônia','Rafaela'],NOMES_M=['Seu Zé','Marcão','Tiago','Edvaldo','Robson','Cleiton'];
-const MELHORIAS={
-  ventosa:{nome:'Ventosas melhores',desc:'O vidro balança menos',preco:350},
-  pistola:{nome:'Pistola de PU elétrica',desc:'Aceita mais variação de velocidade',preco:600},
-  ferramentas:{nome:'Ferramentas profissionais',desc:'Corte e alinhamento com mais folga',preco:500},
-  estoque:{nome:'Estoque maior',desc:'Guarda o dobro de peças',preco:400},
-  visual:{nome:'Reforma da loja',desc:'Plantas, neon e mais reputação',preco:700},
-  suv:{nome:'Suporte para SUV',desc:'Libera atender SUVs',preco:450},
-  calib:{nome:'Calibrador de sensores',desc:'Libera carros com sensor e câmera',preco:900}
-};
-const CONQUISTAS={
-  dia1:['🎓','Primeiro dia na JR FILIPINHO','Conclua o tutorial'],
-  pb1:['🪟','Primeiro para-brisa','Faça uma troca de para-brisa'],
-  semvaz:['💧','Sem vazamento','10 trocas sem vazamento'],
-  fusivel:['⚡','Rei do fusível','Acerte 5 fusíveis de primeira'],
-  venda:['🛒','Primeira venda correta','Venda o produto certo'],
-  diap:['⭐','Dia perfeito','3 ou mais atendimentos no dia, todos com 4+ estrelas e ninguém perdido'],
-  indicou:['🤝','Voltou e indicou','Um cliente satisfeito volta à loja']
-};
-
-/* ============ UTILITÁRIOS ============ */
-const $=id=>document.getElementById(id);
-const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=(v,a,b)=>v<a?a:v>b?b:v;
-const embaralha=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
-const V=(x,z)=>new THREE.Vector3(x,0,z);
-const toque=('ontouchstart'in window)||navigator.maxTouchPoints>0;
-
-/* ============ SaveManager ============ */
-class SaveManager{
-  static CHAVE='jrfilipinho_v1';
-  static novo(){return{dinheiro:200,rep:50,dia:1,minuto:480,tutorial:false,jogou:false,melhorias:{},conq:{},
-    estoque:{...Object.fromEntries(Object.entries(PRODUTOS).map(([k,p])=>[k,p.ini])),pb_popular:2,pb_sedan:1,pb_suv:0,pb_sensor:0,pb_camera:0},
-    cont:{semvaz:0,fusivel:0},stats:SaveManager.stats(),recorrentes:[]};}
-  static stats(){return{fat:0,pecas:0,servicos:[],notas:[],perdidos:0};}
-  static cfgPadrao(){return{musica:.5,efeitos:.7,voz:.8,qualidade:'auto',sens:1,vibra:true};}
-  // valida cada campo: dados corrompidos voltam ao padrão sem derrubar o jogo
-  static valida(base,d){
-    if(!d||typeof d!=='object')return base;
-    for(const k in base){const b=base[k],v=d[k];
-      if(v===undefined)continue;
-      if(typeof b==='number'){if(Number.isFinite(v))base[k]=v;}
-      else if(typeof b==='boolean'||typeof b==='string'){if(typeof v===typeof b)base[k]=v;}
-      else if(Array.isArray(b)){if(Array.isArray(v))base[k]=v;}
-      else if(v&&typeof v==='object'){if(k==='melhorias'||k==='conq')base[k]={...v};else SaveManager.valida(b,v);}
-    }
-    return base;
+var scene=new THREE.Scene();scene.background=new THREE.Color(0x10151f);
+var cam=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,100);
+var ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);document.body.appendChild(ren.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x445566,1.05));
+var sun=new THREE.DirectionalLight(0xffffff,.55);sun.position.set(4,8,4);scene.add(sun);
+function box(w,h,d,c,x,y,z){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);scene.add(m);return m}
+box(16,.1,12,0xd8dde3,0,-.05,0);
+for(var i=-7;i<8;i++)box(.04,.02,12,0xb9c0c9,i,.01,0);
+for(var j=-5;j<6;j++)box(16,.02,.04,0xb9c0c9,0,.01,j);
+box(16,4,.3,0x1f4e79,0,2,-6);box(16,4,.3,0x1f4e79,0,2,6);
+box(.3,4,12,0x2a6396,-8,2,0);box(.3,4,12,0x2a6396,8,2,0);
+box(16,.2,12,0xf2f2f2,0,4.05,0);
+for(var l=-6;l<=6;l+=3)box(1.8,.08,.5,0xffffff,l,3.92,0);
+var cv=document.createElement('canvas');cv.width=1024;cv.height=192;var g=cv.getContext('2d');
+g.fillStyle='#ffb300';g.fillRect(0,0,1024,192);g.fillStyle='#102a43';g.font='bold 84px Arial';g.textAlign='center';
+g.fillText('JR FILIPINHO',512,105);g.font='bold 44px Arial';g.fillText('VIDROS E ACESSÓRIOS',512,165);
+var sign=new THREE.Mesh(new THREE.PlaneGeometry(7,1.3),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));
+sign.position.set(0,3.05,-5.82);scene.add(sign);
+box(5,1.05,1.1,0x8d5a2b,0,.52,4.7);box(5.3,.12,1.35,0x5d3a17,0,1.1,4.7);
+box(.8,.55,.7,0x222831,-1.6,1.43,4.7);box(.65,.42,.05,0x7ee7ff,-1.6,1.48,4.32);
+box(.55,.85,.35,0xe53935,1.8,1.05,5.55);
+var head=new THREE.Mesh(new THREE.SphereGeometry(.27,16,16),new THREE.MeshLambertMaterial({color:0xf2c49b}));
+head.position.set(1.8,1.78,5.55);scene.add(head);
+box(.16,.7,.16,0x263238,1.65,.35,5.55);box(.16,.7,.16,0x263238,1.95,.35,5.55);
+var names=['Para-brisa','Retrovisor','Palheta','Farol','Lanterna','Insulfilm','Tapete','Calota','Bateria','Vidro lateral','Maçaneta','Antena'];
+var prices=[450,120,45,280,160,90,70,85,320,300,95,60];
+var colors=[0x7ee7ff,0xfb8c00,0xfdd835,0xfff9c4,0xe53935,0x37474f,0x43a047,0xb0bec5];
+var products=[],walls=[],n=0;
+function shelf(x,z,rot){
+ var grp=new THREE.Group();grp.position.set(x,0,z);grp.rotation.y=rot;scene.add(grp);
+ function b(w,h,d,c,px,py,pz){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));m.position.set(px,py,pz);grp.add(m);return m}
+ b(.12,2.2,.8,0x455a64,-1.55,1.1,0);b(.12,2.2,.8,0x455a64,1.55,1.1,0);b(3.2,2.2,.08,0x78909c,0,1.1,-.38);
+ [.25,.95,1.65].forEach(function(y){b(3.2,.1,.85,0x546e7a,0,y,0)});
+ [.25,.95,1.65].forEach(function(y){
+  for(var k=0;k<5;k++){
+   var p=b(.42,.52,.42,colors[(n+k)%colors.length],-1.2+k*.6,y+.31,.08);
+   p.userData.name=names[n%names.length];p.userData.price=prices[n%prices.length];n++;
+   var wp=new THREE.Vector3();p.getWorldPosition(wp);p.userData.pos=wp;products.push(p);
   }
-  static le(){try{return JSON.parse(localStorage.getItem(this.CHAVE))||{};}catch(e){return{};}}
-  static carregar(){const r=this.le();return{jogo:this.valida(this.novo(),r.jogo),cfg:this.valida(this.cfgPadrao(),r.cfg)};}
-  static gravar(jogo,cfg){try{localStorage.setItem(this.CHAVE,JSON.stringify({jogo,cfg}));return true;}catch(e){return false;}}
+ });
+ walls.push({x:x,z:z,r:rot});
 }
-
-/* ============ AudioManager (tudo gerado com Web Audio) ============ */
-class AudioManager{
-  constructor(cfg){this.cfg=cfg;this.ctx=null;this.passo=0;this.noMenu=true;}
-  iniciar(){
-    if(this.ctx){if(this.ctx.state==='suspended')this.ctx.resume();return;}
-    const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
-    this.ctx=new C();this.gm=this.ctx.createGain();this.ge=this.ctx.createGain();
-    this.gm.connect(this.ctx.destination);this.ge.connect(this.ctx.destination);this.volumes();
-    setInterval(()=>this.musica(),320);
-  }
-  volumes(){if(!this.ctx)return;this.gm.gain.value=this.cfg.musica*(this.noMenu?.5:.18);this.ge.gain.value=this.cfg.efeitos;}
-  tom(f,dur,tipo='sine',vol=.2,atraso=0,dest){
-    if(!this.ctx)return;const t=this.ctx.currentTime+atraso,o=this.ctx.createOscillator(),g=this.ctx.createGain();
-    o.type=tipo;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
-    o.connect(g);g.connect(dest||this.ge);o.start(t);o.stop(t+dur);
-  }
-  ruido(dur,freq,vol=.2){
-    if(!this.ctx)return;const c=this.ctx,n=c.sampleRate*dur|0,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);
-    for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
-    const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=freq;g.gain.value=vol;
-    s.connect(f);f.connect(g);g.connect(this.ge);s.start();
-  }
-  musica(){
-    if(!this.ctx||this.ctx.state!=='running'||!this.cfg.musica||document.hidden)return;
-    const i=this.passo++,acordes=[[262,330,392],[220,262,330],[175,220,262],[196,247,294]],a=acordes[(i>>3)%4];
-    if(i%4===0)this.tom(a[0]/2,.9,'triangle',.5,0,this.gm);
-    this.tom(a[[0,2,1,2,0,1,2,1][i%8]]*2,.28,'sine',.22,0,this.gm);
-  }
-  sfx(n){
-    const T=(...a)=>this.tom(...a);
-    ({passo:()=>this.ruido(.07,220,.35),porta:()=>{T(880,.18);T(660,.3,'sine',.2,.15)},cliente:()=>{T(988,.15);T(1319,.25,'sine',.18,.12)},
-      ferramenta:()=>{this.ruido(.12,2500,.4);T(300,.08,'square',.08)},caixa:()=>{this.ruido(.08,4000,.3);T(1568,.3,'triangle',.25,.08)},
-      pago:()=>[784,988,1175].forEach((f,i)=>T(f,.25,'triangle',.22,i*.09)),conquista:()=>[523,659,784,1047].forEach((f,i)=>T(f,.4,'square',.1,i*.12)),
-      ui:()=>T(520,.07,'square',.08),erro:()=>{T(180,.25,'sawtooth',.14);T(130,.3,'sawtooth',.14,.15)},carro:()=>{this.ruido(1.4,110,.9);T(70,1.2,'sawtooth',.06)},
-      buzina:()=>{T(392,.25,'square',.06);T(494,.25,'square',.06)},ambiente:()=>{this.ruido(.05,pick([900,2000,3200]),.08)}})[n]?.();
-  }
-  falar(txt){
-    try{const s=window.speechSynthesis;if(!s||!this.cfg.voz)return;
-      const v=s.getVoices().find(v=>/pt[-_]BR/i.test(v.lang));if(!v)return;
-      const u=new SpeechSynthesisUtterance(txt);u.voice=v;u.lang=v.lang;u.volume=this.cfg.voz;u.pitch=.9;s.cancel();s.speak(u);
-    }catch(e){}
-  }
+shelf(-4.6,-3.4,0);shelf(0,-3.4,0);shelf(4.6,-3.4,0);
+shelf(-4.6,.4,0);shelf(4.6,.4,0);
+shelf(-7.2,-.6,Math.PI/2);shelf(7.2,-.6,-Math.PI/2);
+var px=0,pz=3.2,yaw=0,pitch=0,playing=false,got=0,money=0,near=null,carrying=null;
+var hud=document.getElementById('hud'),prompt=document.getElementById('prompt');
+document.getElementById('play').onclick=function(){document.getElementById('start').style.display='none';playing=true};
+function pick(){
+ if(!playing||!near||carrying)return;
+ near.visible=false;carrying=near;near=null;
+ prompt.style.display='block';prompt.textContent='Levando: '+carrying.userData.name+' → balcão';
 }
-
-/* ============ Fábrica de modelos 3D ============ */
-const cacheMat=new Map();
-function mat(cor,extra={}){
-  const k=cor+JSON.stringify(extra);
-  if(!cacheMat.has(k))cacheMat.set(k,new THREE.MeshStandardMaterial({color:cor,roughness:.7,metalness:.05,...extra}));
-  return cacheMat.get(k);
+document.getElementById('btn').addEventListener('touchstart',function(e){e.preventDefault();pick()},{passive:false});
+document.getElementById('btn').onclick=pick;
+var joy=document.getElementById('joy'),knob=document.getElementById('knob'),jx=0,jy=0,joyId=null,lookId=null,lx=0,ly=0;
+joy.addEventListener('touchstart',function(e){e.preventDefault();joyId=e.changedTouches[0].identifier},{passive:false});
+addEventListener('touchstart',function(e){
+ for(var t of e.changedTouches){if(t.clientX>innerWidth*.38&&lookId===null&&playing){lookId=t.identifier;lx=t.clientX;ly=t.clientY}}
+},{passive:true});
+addEventListener('touchmove',function(e){
+ for(var t of e.changedTouches){
+  if(t.identifier===joyId){var r=joy.getBoundingClientRect(),dx=t.clientX-(r.left+59),dy=t.clientY-(r.top+59);
+   var d=Math.min(38,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);jx=Math.cos(a)*d/38;jy=Math.sin(a)*d/38;
+   knob.style.left=(34+Math.cos(a)*d)+'px';knob.style.top=(34+Math.sin(a)*d)+'px'}
+  if(t.identifier===lookId){yaw-=(t.clientX-lx)*.005;pitch-=(t.clientY-ly)*.004;
+   pitch=Math.max(-1.1,Math.min(1.1,pitch));lx=t.clientX;ly=t.clientY}
+ }
+},{passive:true});
+addEventListener('touchend',function(e){
+ for(var t of e.changedTouches){
+  if(t.identifier===joyId){joyId=null;jx=jy=0;knob.style.left='34px';knob.style.top='34px'}
+  if(t.identifier===lookId)lookId=null;
+ }
+});
+var keys={};addEventListener('keydown',function(e){keys[e.key.toLowerCase()]=true;if(e.key===' ')pick()});
+addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false});
+addEventListener('resize',function(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
+var clock=new THREE.Clock();
+function loop(){
+ requestAnimationFrame(loop);var dt=Math.min(clock.getDelta(),.05);
+ if(playing){
+  var f=-jy,s=jx;
+  if(keys.w)f+=1;if(keys.s)f-=1;if(keys.a)s-=1;if(keys.d)s+=1;
+  var sp=3.4*dt,sin=Math.sin(yaw),cos=Math.cos(yaw);
+  px+=( -sin*f+cos*s)*sp;pz+=( -cos*f-sin*s)*sp;
+  px=Math.max(-7.4,Math.min(7.4,px));pz=Math.max(-5.4,Math.min(5.4,pz));
+  walls.forEach(function(w){
+   var horiz=Math.abs(Math.sin(w.r))<.5,hw=horiz?1.75:.62,hd=horiz?.62:1.75;
+   if(Math.abs(px-w.x)<hw&&Math.abs(pz-w.z)<hd){
+    if(hw-Math.abs(px-w.x)<hd-Math.abs(pz-w.z))px=w.x+(px>w.x?hw:-hw);
+    else pz=w.z+(pz>w.z?hd:-hd);
+   }
+  });
+  if(pz>3.85&&Math.abs(px)<2.8)pz=3.85;
+  if(carrying&&pz>3.4&&Math.abs(px)<2.8){
+   money+=carrying.userData.price;got++;
+   hud.textContent='💰 R$ '+money+' • Vendas '+got+'/10';
+   prompt.style.display='block';prompt.textContent='Vendeu '+carrying.userData.name+' por R$ '+carrying.userData.price+' ✅';
+   carrying=null;
+   if(got>=10){playing=false;var st=document.getElementById('start');st.style.display='flex';
+   st.innerHTML='<h1>🏆 Loja bombando!</h1><p>Você fez 10 vendas e faturou R$ '+money+'.</p><button id="play" onclick="location.reload()">JOGAR DE NOVO</button>'}
+  }
+  near=null;var best=1.9;
+  if(!carrying)products.forEach(function(p){if(!p.visible)return;
+   var d=Math.hypot(px-p.userData.pos.x,pz-p.userData.pos.z);
+   if(d<best){best=d;near=p}});
+  if(near){prompt.style.display='block';prompt.textContent=near.userData.name+' R$ '+near.userData.price+' — aperte PEGAR'}
+  else if(!carrying&&prompt.textContent.indexOf('Vendeu')!==0)prompt.style.display='none';
+ }
+ cam.position.set(px,1.65,pz);cam.rotation.order='YXZ';cam.rotation.y=yaw;cam.rotation.x=pitch;
+ ren.render(scene,cam);
 }
-function malha(geo,m,x=0,y=0,z=0,pai){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;if(pai)pai.add(o);return o;}
-const caixa=(w,h,d,m,x,y,z,p)=>malha(new THREE.BoxGeometry(w,h,d),typeof m==='number'?mat(m):m,x,y,z,p);
-const cil=(rt,rb,h,m,x,y,z,p,s=14)=>malha(new THREE.CylinderGeometry(rt,rb,h,s),typeof m==='number'?mat(m):m,x,y,z,p);
-const esfera=(r,m,x,y,z,p)=>malha(new THREE.SphereGeometry(r,16,12),typeof m==='number'?mat(m):m,x,
+loop();
+</script></body></html>
