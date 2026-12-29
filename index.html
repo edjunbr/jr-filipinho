@@ -57,6 +57,7 @@ button.perigo{background:#d94141;color:#fff}
 input[type=range]{width:170px}
 select{padding:6px;border-radius:8px}
 #mini canvas{margin:8px auto;background:#0d1420;border-radius:14px;max-width:100%}
+#salvo{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:41;background:#111a29e6;padding:4px 10px;border-radius:9px;font-size:12px;pointer-events:none;white-space:nowrap}
 #aviso{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:40;background:#16a34a;padding:10px 16px;border-radius:14px;font-weight:700;font-size:14px;text-align:center;width:max-content;max-width:92vw;pointer-events:none}
 @media(max-width:600px){#controles{display:none}#dica{bottom:170px}#topo{font-size:12px}#obj{top:96px;font-size:12px}}
 
@@ -131,6 +132,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="modal" class="hide"></div>
 <div id="pausa" class="hide"></div>
 <div id="aviso" class="hide"></div>
+<div id="salvo" class="hide"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -163,25 +165,25 @@ const PRODUTOS={
 };
 // Serviços: nome, preço base de mão de obra e o que o cliente diz
 const SERVICOS={
-  parabrisa:{nome:'Trocar para-brisa',preco:0,falas:['Uma pedra pegou no vidro e trincou tudo!','O para-brisa rachou de ponta a ponta.']},
-  lampada:{nome:'Lâmpada de farol',preco:80,falas:['Um farol meu apagou.','De noite só um lado da frente ilumina.']},
-  lanterna:{nome:'Lanterna traseira',preco:290,falas:['Bateram na minha lanterna de trás.','Me avisaram que a luz traseira está quebrada.']},
-  fusivel:{nome:'Fusível',preco:65,falas:['O som e o acendedor morreram do nada.','Parou tudo no painel, mas a bateria está boa.']},
-  calha:{nome:'Calha de chuva',preco:170,falas:['A calha da janela quebrou.','Quando chove entra água pela fresta; a calha soltou.']},
-  polimento:{nome:'Polimento de farol',preco:120,nivel:2,falas:['Meus faróis estão amarelados, parecem velhos.','O farol tá opaco, de noite não vejo nada.']},
-  insulfilm:{nome:'Insulfilm',preco:260,nivel:3,falas:['O sol tá me cozinhando. Coloca uma película?','Quero insulfilm nos vidros, bem caprichado.']},
-  som:{nome:'Instalar som',preco:380,nivel:4,falas:['Comprei um som novo, instala pra mim?','Quero ouvir meu pagode no talo!']},
+  parabrisa:{nome:'Trocar para-brisa',preco:0,falas:['Nó, uma pedra pegou no vidro e trincou tudo, sô!','Uai, o para-brisa rachou de ponta a ponta!']},
+  lampada:{nome:'Lâmpada de farol',preco:80,falas:['Uai, um farol meu apagou.','De noite só um lado alumia, sô.']},
+  lanterna:{nome:'Lanterna traseira',preco:290,falas:['Bateram na minha lanterna de trás, cê acredita?','Me falaram que a luz de trás tá quebrada, uai.']},
+  fusivel:{nome:'Fusível',preco:65,falas:['O som e o acendedor morreram do nada, sô.','Parou tudo no painel, mas a bateria tá boa. Que trem doido!']},
+  calha:{nome:'Calha de chuva',preco:170,falas:['A calha da janela quebrou, uai.','Quando chove entra um aguaceiro, que a calha soltou.']},
+  polimento:{nome:'Polimento de farol',preco:120,nivel:2,falas:['Meus faróis tão amarelos demais da conta.','O farol tá fosco, de noite num enxergo um trem.']},
+  insulfilm:{nome:'Insulfilm',preco:260,nivel:3,falas:['Nó, o sol tá me cozinhando. Põe uma película, sô?','Quero insulfilm nos vidros, caprichadim.']},
+  som:{nome:'Instalar som',preco:380,nivel:4,falas:['Comprei um som novo, cê instala pra mim?','Quero escutar meu modão no talo, uai!']},
   venda:{nome:'Venda no balcão',preco:0,falas:[]}
 };
-const PEDIDOS={lampada:'Quero levar uma lâmpada de farol.',lanterna:'Preciso comprar uma lanterna traseira.',fusivel:'Tem fusível aí? Quero levar um.',calha:'Vim comprar um jogo de calhas.',acessorio:'Quero uma palheta nova, a minha só espalha água.'};
+const PEDIDOS={lampada:'Ô, quero levar uma lâmpada de farol, uai.',lanterna:'Tô precisando de uma lanterna traseira, sô.',fusivel:'Tem fusível aí? Me vê um.',calha:'Vim buscar um jogo de calha, uai.',acessorio:'Quero uma palheta nova, a minha só esparrama água, sô.'};
 // Para adicionar falas: coloque mais frases nas listas
 const FALAS={
   mulher:['Opa, eu...','Olha a varoa aí'],homem:['Esse não é cuiudo'],
-  vazia:['Hoje tá osso...','Cadê os cliente, meu Deus?'],
-  parabrisa:['Aí sim, serviço bom!','Bora trocar esse vidro!'],
-  fim:['Ficou zero, patrão!','Pode jogar água que não vaza!'],
-  erro:['Ih, deu ruim...','Calma que eu resolvo!'],
-  pago:['Aí sim, obrigado, volta sempre!']
+  vazia:['Hoje tá osso, uai...','Cadê os cliente, meu Deus do céu?','Nó, que paradeira, sô.'],
+  parabrisa:['Aí sim, trem bão!','Bora trocar esse vidro, sô!'],
+  fim:['Ficou um trem de doido, patrão!','Pode tacar água que num vaza, uai!'],
+  erro:['Ih, deu ruim, sô...','Carma que eu resorvo!'],
+  pago:['Brigado demais da conta, vorta sempre, viu?']
 };
 const PERFIS={
   tranquilo:{rotulo:'tranquilo',pac:220,margem:1.1},
@@ -223,7 +225,7 @@ class SaveManager{
   static CHAVE='jrfilipinho_v1';
   static novo(){return{dinheiro:200,rep:50,dia:1,minuto:480,tutorial:false,jogou:false,melhorias:{},conq:{},
     estoque:{...Object.fromEntries(Object.entries(PRODUTOS).map(([k,p])=>[k,p.ini])),pb_popular:2,pb_sedan:1,pb_suv:0,pb_sensor:0,pb_camera:0},
-    cont:{semvaz:0,fusivel:0},nivel:1,xp:0,combo:0,missoes:[],missoesDia:0,ajudante:false,ajudanteFeitos:0,camisa:0,fachada:0,letreiro:'JR FILIPINHO',stats:SaveManager.stats(),recorrentes:[]};}
+    cont:{semvaz:0,fusivel:0},ferramentasSeparadas:false,nivel:1,xp:0,combo:0,missoes:[],missoesDia:0,ajudante:false,ajudanteFeitos:0,camisa:0,fachada:0,letreiro:'JR FILIPINHO',stats:SaveManager.stats(),recorrentes:[]};}
   static stats(){return{fat:0,pecas:0,servicos:[],notas:[],perdidos:0};}
   static cfgPadrao(){return{musica:.5,efeitos:.7,voz:.8,qualidade:'auto',sens:1,vibra:true};}
   // valida cada campo: dados corrompidos voltam ao padrão sem derrubar o jogo
@@ -279,11 +281,27 @@ class AudioManager{
       ui:()=>T(520,.07,'square',.08),erro:()=>{T(180,.25,'sawtooth',.14);T(130,.3,'sawtooth',.14,.15)},carro:()=>{this.ruido(1.4,110,.9);T(70,1.2,'sawtooth',.06)},
       buzina:()=>{T(392,.25,'square',.06);T(494,.25,'square',.06)},ambiente:()=>{this.ruido(.05,pick([900,2000,3200]),.08)}})[n]?.();
   }
-  falar(txt){
-    try{const s=window.speechSynthesis;if(!s||!this.cfg.voz)return;
-      const v=s.getVoices().find(v=>/pt[-_]BR/i.test(v.lang));if(!v)return;
-      const u=new SpeechSynthesisUtterance(txt);u.voice=v;u.lang=v.lang;u.volume=this.cfg.voz;u.pitch=.9;s.cancel();s.speak(u);
-    }catch(e){}
+  // voz do aparelho (o sotaque mineiro vem das palavras); sem voz disponível, faz um "blá-blá" sintetizado
+  falar(txt,tom=.9){
+    if(!this.cfg.voz)return;
+    const limpo=txt.replace(/[^\p{L}\p{N}\s.,!?:;$'-]/gu,'').trim();if(!limpo)return;
+    const s=window.speechSynthesis;if(!s||!window.SpeechSynthesisUtterance){this.blabla(limpo,tom);return;}
+    try{
+      const vozes=s.getVoices(),v=vozes.find(v=>/pt[-_]BR/i.test(v.lang))||vozes.find(v=>/^pt/i.test(v.lang));
+      const u=new SpeechSynthesisUtterance(limpo);if(v)u.voice=v;u.lang=v?v.lang:'pt-BR';u.volume=this.cfg.voz;u.pitch=tom;u.rate=.95;
+      let tocou=false;u.onstart=()=>tocou=true;
+      if(s.pending)s.cancel();s.resume();s.speak(u);
+      setTimeout(()=>{if(!tocou&&!s.speaking&&!s.pending)this.blabla(limpo,tom);},1500);
+    }catch(e){this.blabla(limpo,tom);}
+  }
+  // alguns celulares só liberam a voz depois de um toque na tela
+  destravarVoz(){
+    if(this.vozLivre)return;this.vozLivre=true;
+    try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;window.speechSynthesis.speak(u);}catch(e){}
+  }
+  blabla(txt,tom){
+    const n=Math.min(14,Math.ceil(txt.length/4));
+    for(let i=0;i<n;i++)this.tom(190*tom*(1+((txt.charCodeAt(i*3%txt.length)%7)-3)*.05),.09,'square',.07*this.cfg.voz,i*.11);
   }
 }
 
@@ -617,6 +635,8 @@ class UIManager{
   aviso(t,cor='#16a34a'){this.fila.push([t,cor]);}
   confirmar(txt,sim,nao){this.dono=null;this.modal('Confirmar',`<p>${txt}</p>`,[{t:'Sim',c:'perigo',f:sim},{t:'Cancelar',c:'sec',f:nao}],false,nao);}
   balao(obj3d,texto,tempo=2.8){
+    const g=this.g,cliente=g.cli.lista.find(c=>c.h.root===obj3d);
+    g.audio.falar(texto,cliente?(cliente.fem?1.35:.7):obj3d===g.ajudante.h.root?1.15:.95);
     this.baloes.filter(b=>b.o===obj3d).forEach(b=>b.t=0);
     const el=document.createElement('div');el.className='balao';el.textContent=texto;document.body.appendChild(el);this.baloes.push({o:obj3d,el,t:tempo});
   }
@@ -823,7 +843,7 @@ class DialogueManager{
     const agora=performance.now()/1000;
     if(!forcar&&(agora-(this.quando[tipo]||-99)<(tipo==='vazia'?40:9)||agora-this.geral<3.5))return;
     const l=FALAS[tipo],op=l.length>1?l.filter(f=>f!==this.ultima[tipo]):l,t=pick(op);
-    this.ultima[tipo]=t;this.quando[tipo]=this.geral=agora;this.g.ui.balao(this.g.player.h.root,t);this.g.audio.falar(t);
+    this.ultima[tipo]=t;this.quando[tipo]=this.geral=agora;this.g.ui.balao(this.g.player.h.root,t);
   }
 }
 
@@ -856,12 +876,12 @@ class CustomerManager{
     c.h=criarPessoa({pele:pick([0xf0c4a0,0xc98d62,0x8d5a3a,0x5e3a24,0xe0a880]),camisa:pick([0xd9372c,0x2a9d5c,0xf2b705,0x7c3aed,0xe76f9b,0x0ea5b7,0xf1f1f1]),
       calca:pick([0x334b6b,0x222222,0x6b5b45]),sapato:pick([0x222222,0x8a5a2e,0xeeeeee]),cabelo:pick([0x1a100a,0x4a2c17,0xb8860b,0x777777,0x8a2f1a]),fem});
     c.h.root.scale.setScalar(rnd(.92,1.04));this.g.scene.add(c.h.root);
-    if(c.troca)c.fala=`Levei o produto errado. Vim trocar pela peça certa: ${PRODUTOS[c.produto].nome.toLowerCase()}.`;
+    if(c.troca)c.fala=`Uai, levei o trem errado. Vim trocar pela peça certa: ${PRODUTOS[c.produto].nome.toLowerCase()}.`;
     else if(servico==='venda')c.fala=PEDIDOS[c.produto];
     else c.fala=pick(SERVICOS[servico].falas);
     if(esp){c.fala=esp.fala+' '+c.fala;this.g.ui.aviso(`🌟 Cliente especial: ${esp.nome}! Paga bem mais.`,'#b45309');}
-    if(c.volta)c.fala='Voltei porque gostei! Até indiquei vocês. '+c.fala;
-    if(perfil==='apressado')c.fala+=' Estou com muita pressa!';
+    if(c.volta)c.fala='Vortei porque gostei demais! Inté indiquei ocês. '+c.fala;
+    if(perfil==='apressado')c.fala+=' Tô com uma pressa danada!';
     if(servico==='venda'){
       c.h.root.position.set(rnd(-9,9),0,9.2);
       const vaga=this.lista.some(o=>o.vaga===0)?1:0;c.vaga=vaga;
@@ -913,7 +933,7 @@ class CustomerManager{
       }
       if(c.estado==='esperando'){
         if(!c.tutorial){c.pac-=dtJogo;}
-        if(c.pac<=0){g.ui.balao(c.h.root,'Demorou demais, vou embora!');g.dados.stats.perdidos++;g.prog.quebraCombo();g.eco.rep(-6);g.errou();this.despedir(c);}
+        if(c.pac<=0){g.ui.balao(c.h.root,'Demorou demais, sô. Tô indo embora!');g.dados.stats.perdidos++;g.prog.quebraCombo();g.eco.rep(-6);g.errou();this.despedir(c);}
       }
       if((c.estado==='esperando'||c.estado==='atendido')&&!c.rota.length){
         const p=g.player.pos;c.h.root.rotation.y=Math.atan2(p.x-c.h.root.position.x,p.z-c.h.root.position.z);
@@ -960,8 +980,9 @@ class ServiceManager{
     const ids=Object.keys(SERVICOS).filter(k=>g.prog.liberado(k));
     ids.forEach(k=>bts.push({t:SERVICOS[k].nome,c:'sec',manter:true,f:()=>{
       if(k===c.servico){g.ui.fechar();this.orcamento(c);}else{c.bonus-=.06;g.errou();g.ui.aviso(`${c.nome}: "Não é isso não..."`,'#b91c1c');}}}));
-    if(c.perfil==='conversador'&&!c.conversou)bts.unshift({t:'💬 Puxar conversa',f:()=>{c.conversou=true;c.bonus+=.12;c.falando=4;g.ui.balao(c.h.root,pick(['E o jogo de ontem, hein?','Meu cunhado também tem loja!','Esse calor tá demais, né?']));setTimeout(()=>g.modo==='jogo'&&this.atender(c),1800);}});
+    if(c.perfil==='conversador'&&!c.conversou)bts.unshift({t:'💬 Puxar conversa',f:()=>{c.conversou=true;c.bonus+=.12;c.falando=4;g.ui.balao(c.h.root,pick(['E o jogo de onte, cê viu?','Meu cunhado tamém tem loja, uai!','Que calorão, né não?']));setTimeout(()=>g.modo==='jogo'&&this.atender(c),1800);}});
     bts.push({t:'Depois',c:'perigo'});
+    g.audio.falar(c.fala,c.fem?1.35:.7);
     g.ui.modal(`${c.nome} — ${PERFIS[c.perfil].rotulo}`,`<p>“${c.fala}”${veic}</p><p><b>Qual é o serviço?</b></p>`,bts,true);
   }
   orcamento(c){
@@ -974,7 +995,7 @@ class ServiceManager{
     g.ui.modal('Orçamento',`<p><b>${SERVICOS[c.servico].nome}</b>${c.servico==='venda'?' — '+PRODUTOS[c.produto].nome:''}<br>Preço de tabela: R$ ${base}</p>`,[
       {t:`Com desconto · R$ ${Math.round(base*.9)}`,c:'sec',f:()=>propor(.9)},{t:`Tabela · R$ ${base}`,f:()=>propor(1)},{t:`Puxado · R$ ${Math.round(base*1.2)}`,c:'sec',f:()=>propor(1.2)}],true);
   }
-  recusou(c){this.g.ui.balao(c.h.root,'Tá caro! Vou em outro lugar.');this.g.eco.rep(-3);this.g.dados.stats.perdidos++;this.g.prog.quebraCombo();this.g.errou();this.g.cli.despedir(c);}
+  recusou(c){this.g.ui.balao(c.h.root,'Nó, tá caro! Vou noutro lugar.');this.g.eco.rep(-3);this.g.dados.stats.perdidos++;this.g.prog.quebraCombo();this.g.errou();this.g.cli.despedir(c);}
   iniciar(c){
     const g=this.g;if(c.estado!=='esperando'||!g.cli.lista.includes(c))return;c.estado='atendido';
     const s={c,i:0,notas:[],flags:{},passos:[]};this.atual=s;
@@ -991,7 +1012,7 @@ class ServiceManager{
       if(this.atual!==s||s.i!==i)return;
       g.player.gt=0;g.player.gesticular(p.gesto||'pegar',.7);
       if(p.nota!==false)s.notas.push(nota);
-      p.apos?.(nota,erros);s.i++;g.tutorial.evento(p.evento||'passo');
+      p.apos?.(nota,erros);s.i++;g.tutorial.evento(p.evento||'passo');if(s.i<s.passos.length)g.tarefaFeita();
       if(s.i>=s.passos.length)this.finalizar();
     };
     p.run(fim);
@@ -1023,9 +1044,9 @@ class ServiceManager{
     g.dialogo.falar(c.servico==='venda'?'pago':'fim',true);
     if(c.servico!=='venda')setTimeout(()=>g.modo==='jogo'&&g.dialogo.falar('pago',true),3000);
     g.ui.aviso(`💰 R$ ${valor} recebidos · ${'★'.repeat(estrelas)}${'☆'.repeat(5-estrelas)}`);
-    g.ui.balao(c.h.root,estrelas>=4?'Ficou ótimo!':estrelas===3?'Tá bom, valeu.':'Não gostei muito não...');
+    g.ui.balao(c.h.root,estrelas>=4?'Ficou bão demais!':estrelas===3?'Tá bão, brigado.':'Gostei muito não, sô...');
     if(c.servico==='venda')g.player.segura(null);
-    g.cli.despedir(c);g.salvar();g.tutorial.evento('fim:'+c.servico);
+    g.cli.despedir(c);g.tutorial.evento('fim:'+c.servico);g.tarefaFeita();
   }
 }
 
@@ -1041,7 +1062,7 @@ class WindshieldService{
       P_('bancada','2/10 Pegue as ferramentas na bancada',f=>mg.toques('Ferramentas','Separe as ferramentas do serviço.',['Fio de corte','Ventosa 1','Ventosa 2','Pistola PU','Primer','Espátula'],f),{apos:()=>P.segura('ferramenta')}),
       P_('cFrente','2/10 Remova os acabamentos',f=>mg.sequencia('Acabamentos',['Retirar as palhetas','Soltar a grade do capô','Puxar as molduras','Soltar o retrovisor interno'],f),{apos:()=>{u.limp.forEach(l=>l.visible=false);u.retro.visible=false;u.extra.forEach(e=>e.visible=false);P.segura('ferramenta');}}),
       P_('cVidro','3/10 Corte a cola antiga',f=>mg.contorno('Corte da cola','corte',dif,f)),
-      P_('cVidro','4/10 Retire o vidro com as duas ventosas',f=>mg.equilibrio('Retirada','Prenda as ventosas e levante.',dif,f),{apos:()=>{u.vidro.visible=false;P.segura(null);P.carregar('vidro');g.ui.balao(P.h.root,'Eita, pesado!');}}),
+      P_('cVidro','4/10 Retire o vidro com as duas ventosas',f=>mg.equilibrio('Retirada','Prenda as ventosas e levante.',dif,f),{apos:()=>{u.vidro.visible=false;P.segura(null);P.carregar('vidro');g.ui.balao(P.h.root,'Nó, que trem pesado!');}}),
       P_('descarte','4/10 Leve o vidro velho até o descarte',f=>{P.carregar(null);g.audio.sfx('ferramenta');f();},{nota:false}),
       P_('cVidro','5/10 Limpe os resíduos da canaleta',f=>mg.esfregar('Limpeza','Esfregue para tirar os restos de cola.','#1b1b1b',f),{apos:()=>P.segura('ferramenta')}),
       P_('cVidro','5/10 Aplique o primer',f=>mg.esfregar('Primer','Passe o primer em todos os pontos.','#c9b458',f)),
@@ -1054,7 +1075,7 @@ class WindshieldService{
     if(v.sensor||v.camera)lista.push(P_('cDentro','8/10 Reinstale o sensor/câmera',f=>mg.sequencia('Sensores',['Limpar a base no vidro',v.camera?'Encaixar a câmera':'Encaixar o sensor de chuva','Ligar o conector','Calibrar no equipamento'],f),{apos:()=>u.extra.forEach(e=>e.visible=true)}));
     lista.push(P_('cVidro','9/10 Teste a vedação com água',f=>this.teste(s,f),{nota:false,apos:()=>g.respingo(c.carro)}));
     lista.push(P_('cDentro','10/10 Retire as proteções e libere o veículo',f=>mg.toques('Finalização','Retire as proteções e confira.',['Painel','Bancos','Volante','Limpar vidro'],f),{nota:false}));
-    g.ui.balao(P.h.root,'Bora trocar esse vidro!');
+    g.ui.balao(P.h.root,'Bora trocar esse vidro, uai!');
     return lista;
   }
   teste(s,fim){
@@ -1140,15 +1161,15 @@ const TUTO=[
 class TutorialManager{
   constructor(g){this.g=g;this.i=0;}
   ativo(){return!this.g.dados.tutorial;}
-  iniciar(){this.i=0;this.g.player.andado=0;this.falar('Oi! Eu sou o Filipinho. Bora aprender o serviço!');}
-  falar(t){this.g.ui.balao(this.g.player.h.root,t,4);this.g.audio.falar(t);}
+  iniciar(){this.i=0;this.g.player.andado=0;this.falar('Ôi, sô! Eu sou o Filipinho. Bora aprender o serviço!');}
+  falar(t){this.g.ui.balao(this.g.player.h.root,t,4);}
   estacao(){return this.i===1?'caixa':this.i===5?'rack':null;}
   avancar(n){
     this.i=n;const g=this.g;
-    if(n===1)this.falar('Aquele ali é o balcão. Chega lá!');
-    if(n===2){g.cli.criar({servico:'lampada',tutorial:true,perfil:'tranquilo',fem:false});this.falar('Chegou cliente na baia! Vai lá falar com ele.');}
-    if(n===5)this.falar('Agora te mostro onde ficam os vidros.');
-    if(n===6){this.falar('Bora pro serviço principal!');this.criaPB();}
+    if(n===1)this.falar('Aquele trem ali é o balcão. Chega lá, uai!');
+    if(n===2){g.cli.criar({servico:'lampada',tutorial:true,perfil:'tranquilo',fem:false});this.falar('Chegou freguês na baia! Vai lá prosear com ele.');}
+    if(n===5)this.falar('Agora vou te mostrar onde que ficam os vidros.');
+    if(n===6){this.falar('Bora pro serviço principal, sô!');this.criaPB();}
   }
   criaPB(){const g=this.g;if(!g.cli.criar({servico:'parabrisa',veiculo:'popular',tutorial:true,perfil:'tranquilo'}))setTimeout(()=>this.ativo()&&g.modo==='jogo'&&this.i===6&&this.criaPB(),1500);}
   evento(e){
@@ -1178,9 +1199,9 @@ const MISSOES={
   limpar:{txt:'Limpe 1 sujeira do chão',meta:1,din:40,xp:20,vale:e=>e.tipo==='limpar'?1:0}
 };
 const ESPECIAIS=[
-  {nome:'Seu Osvaldo',fem:false,veiculo:'classico',servicos:['polimento','calha'],fala:'Esse carro era do meu pai. Cuida dele como se fosse seu, viu?'},
-  {nome:'Nando Taxista',fem:false,veiculo:'taxi',servicos:['fusivel','lampada'],fala:'Cada minuto parado é corrida perdida, parceiro!'},
-  {nome:'Bia da Picape',fem:true,veiculo:'picape',servicos:['lanterna','lampada'],fala:'Peguei estrada de terra a noite toda. Dá um jeito pra mim?'}
+  {nome:'Seu Osvaldo',fem:false,veiculo:'classico',servicos:['polimento','calha'],fala:'Esse carro era do meu pai, sô. Cuida dele igual se fosse seu, viu?'},
+  {nome:'Nando Taxista',fem:false,veiculo:'taxi',servicos:['fusivel','lampada'],fala:'Cada minutim parado é corrida perdida, uai!'},
+  {nome:'Bia da Picape',fem:true,veiculo:'picape',servicos:['lanterna','lampada'],fala:'Peguei estrada de terra a noite inteirinha. Cê dá um jeito pra mim?'}
 ];
 const AJUDA={venda:1,lampada:2,fusivel:2,calha:3,lanterna:3,polimento:3}; // nível que o ajudante precisa
 const PRECO_AJUDANTE=1200,SALARIO_AJUDANTE=40;
@@ -1252,7 +1273,7 @@ class Ajudante{
         if(t<12)continue;
         this.alvo=c;c.estado='ajudante';this.t=c.servico==='venda'?8:25-this.nivel()*3;
         const p=c.h.root.position;this.rota=c.carro?[V(1.5,1),V(3,1)]:[V(-6.7,1.2),V(-6.7,p.z),V(p.x-.9,p.z)];
-        g.ui.balao(h.root,'Deixa comigo, patrão!');break;
+        g.ui.balao(h.root,'Dexa comigo, patrão!');break;
       }
     }
     if(this.rota.length){const r=g.cli.anda(h.root,this.rota,2.2,dt);if(Array.isArray(r)){anim='andar';h.root.rotation.y=Math.atan2(r[0],r[1]);}}
@@ -1265,7 +1286,7 @@ class Ajudante{
     if(d.estoque[k]>0)d.estoque[k]--;else if(PRODUTOS[k])g.eco.gastar(PRODUTOS[k].custo,true);
     const valor=g.serv.precoBase(c);g.eco.receber(valor);d.ajudanteFeitos++;
     d.stats.servicos.push(`Juninho: ${SERVICOS[c.servico].nome} (${c.nome}): R$ ${valor}`);
-    g.cli.consertaVisual(c);g.prog.xp(8);g.ui.aviso(`🧢 Juninho atendeu ${c.nome}: +R$ ${valor}`);g.cli.despedir(c);g.salvar();
+    g.cli.consertaVisual(c);g.prog.xp(8);g.ui.aviso(`🧢 Juninho atendeu ${c.nome}: +R$ ${valor}`);g.cli.despedir(c);g.tarefaFeita();
   }
 }
 
@@ -1324,6 +1345,10 @@ class GameManager{
   }
   errou(){this.audio.sfx('erro');this.vibra(120);this.dialogo.falar('erro');}
   vibra(ms){if(this.cfg.vibra&&navigator.vibrate)try{navigator.vibrate(ms);}catch(e){}}
+  tarefaFeita(){
+    const ok=this.salvar(),el=$('salvo');el.textContent=ok?'💾 Jogo salvo':'⚠ Este navegador não deixou salvar';
+    el.classList.remove('hide');clearTimeout(this.salvoAviso);this.salvoAviso=setTimeout(()=>el.classList.add('hide'),ok?1600:4000);
+  }
   salvar(){const ok=SaveManager.gravar(this.dados,this.cfg);if(ok)this.autoSaveT=0;return ok;}
   aplicaVisual(){
     const d=this.dados,camisa=CAMISAS[d.camisa%CAMISAS.length][1],[,cor,borda]=FACHADAS[d.fachada%FACHADAS.length];
@@ -1345,7 +1370,7 @@ class GameManager{
   /* ---- entradas: teclado, mouse e toque ---- */
   entradas(){
     addEventListener('resize',()=>this.ajusta());
-    addEventListener('pointerdown',()=>this.audio.iniciar(),true);addEventListener('keydown',()=>this.audio.iniciar(),true);
+    addEventListener('pointerdown',()=>{this.audio.iniciar();this.audio.destravarVoz();},true);addEventListener('keydown',()=>this.audio.iniciar(),true);
     addEventListener('keydown',e=>{
       if(e.code==='Escape'){if(this.modo==='jogo')this.pausado?this.continuar():this.pausar();return;}
       this.teclas[e.code]=true;if(e.code==='KeyE'&&!e.repeat)this.interagir();
@@ -1378,7 +1403,7 @@ class GameManager{
     $('bReabrir').onclick=()=>this.ui.reabrir();
     $('bPular').onclick=()=>this.ui.confirmar('Pular o tutorial?',()=>this.tutorial.pular());
     $('bEsperar').onclick=()=>{this.esperando=!this.esperando;};
-    $('bCelular').onclick=()=>{if(this.ui.aberto||this.pausado)return;this.player.gesticular('celular',4,'celular');this.ui.balao(this.player.h.root,pick(['Só uma olhadinha...','Grupo da família bombando.','Nenhum orçamento no zap.']));};
+    $('bCelular').onclick=()=>{if(this.ui.aberto||this.pausado)return;this.player.gesticular('celular',4,'celular');this.ui.balao(this.player.h.root,pick(['Só uma olhadinha, uai...','O grupo da família tá um trem.','Nenhum orçamento no zap, sô.']));};
     $('mJogar').onclick=()=>this.telaJogar();$('mConq').onclick=()=>this.conq.tela();$('mConf').onclick=()=>this.configuracoes();$('mComo').onclick=()=>this.comoJogar();
   }
 
@@ -1395,15 +1420,15 @@ class GameManager{
     if(c)return{t:'Atender '+c.c.nome,f:()=>this.serv.atender(c.c)};
     if(this.tutorial.ativo())return null;
     const suj=this.sujeiras.find(s=>d(s.position.x,s.position.z)<1.1);
-    if(suj)return{t:'Limpar o chão',f:()=>this.mini.esfregar('Faxina','Esfregue a sujeira do chão.','#5a4632',()=>{this.scene.remove(suj);this.sujeiras.splice(this.sujeiras.indexOf(suj),1);this.eco.rep(1);this.prog.evento({tipo:'limpar'});this.player.gesticular('trabalhar',1.5);this.ui.aviso('Loja limpinha! +1 reputação');})};
+    if(suj)return{t:'Limpar o chão',f:()=>this.mini.esfregar('Faxina','Esfregue a sujeira do chão.','#5a4632',()=>{this.scene.remove(suj);this.sujeiras.splice(this.sujeiras.indexOf(suj),1);this.eco.rep(1);this.prog.evento({tipo:'limpar'});this.tarefaFeita();this.player.gesticular('trabalhar',1.5);this.ui.aviso('Loja limpinha! +1 reputação');})};
     if(perto('pc'))return{t:'Computador: estoque e melhorias',f:()=>this.eco.computador()};
     if(perto('caixa'))return{t:'Ver o caixa do dia',f:()=>{this.audio.sfx('caixa');this.ui.modal('Caixa',`<p>Faturamento hoje: <b>R$ ${this.dados.stats.fat}</b><br>Dinheiro total: R$ ${this.dados.dinheiro}</p>`,[{t:'Fechar'}]);}};
-    if(perto('cafe'))return{t:'Tomar um café',f:()=>{this.player.energia=100;this.player.gesticular('cafe',3.5,'cafe');this.ui.balao(this.player.h.root,'Cafezinho pra dar um gás!');}};
-    if(perto('bancada'))return{t:'Separar as ferramentas',f:()=>this.mini.toques('Organizar ferramentas','Guarde cada uma no lugar (bônus no próximo serviço).',['Chaves','Ventosas','Pistola PU','Espátulas','Estiletes'],()=>{this.dados.ferramentasSeparadas=true;this.ui.aviso('Ferramentas prontas! Bônus no próximo serviço.');})};
+    if(perto('cafe'))return{t:'Tomar um café',f:()=>{this.player.energia=100;this.player.gesticular('cafe',3.5,'cafe');this.ui.balao(this.player.h.root,'Um cafezim cum pão de queijo, ô trem bão!');}};
+    if(perto('bancada'))return{t:'Separar as ferramentas',f:()=>this.mini.toques('Organizar ferramentas','Guarde cada uma no lugar (bônus no próximo serviço).',['Chaves','Ventosas','Pistola PU','Espátulas','Estiletes'],()=>{this.dados.ferramentasSeparadas=true;this.ui.aviso('Ferramentas prontas! Bônus no próximo serviço.');this.tarefaFeita();})};
     for(const k of['lampada','fusivel','lanterna','calha','acessorio'])if(perto(k))return{t:'Organizar e conferir: '+PRODUTOS[k].nome,f:()=>{
       this.mini.toques('Organizar prateleira',`Em estoque: ${this.dados.estoque[k]}. Alinhe as caixas.`,['Fila 1','Fila 2','Fila 3','Fila 4'],()=>{
         const h=this.arrumadas||(this.arrumadas=new Set());this.world.organizaveis[k].forEach(o=>o.rotation.y=0);this.player.gesticular('pegar',1);
-        if(!h.has(k)){h.add(k);this.eco.rep(1);this.ui.aviso('Prateleira organizada! +1 reputação');}});}};
+        if(!h.has(k)){h.add(k);this.eco.rep(1);this.ui.aviso('Prateleira organizada! +1 reputação');}this.tarefaFeita();});}};
     return null;
   }
   interagir(){const a=this.alvo();if(a){this.ui.dono=null;this.player.gesticular('pegar',.5);a.f();}}
