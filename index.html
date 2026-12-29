@@ -90,8 +90,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .balao{box-shadow:0 5px 18px #0005;border:1px solid #0002}
 @media(max-width:600px){
   #topo{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));font-size:11px;padding:6px 9px}
-  #obj{top:100px;width:min(94vw,440px);padding:8px 10px}
-  #extras{right:max(8px,env(safe-area-inset-right));top:62px}
+  #obj{top:116px;width:min(94vw,440px);padding:8px 10px}
+  #extras{right:max(8px,env(safe-area-inset-right));top:200px;align-items:flex-end}
   #extras button{min-height:38px}
   #bPausa{right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top))}
   #dica{bottom:calc(166px + env(safe-area-inset-bottom));max-width:90vw;white-space:normal;text-align:center}
@@ -114,6 +114,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     <button id="bReabrir" class="sec">📋 Reabrir atendimento</button>
     <button class="sec" id="bEsperar">⏩ Esperar</button>
     <button class="sec" id="bCelular">📱 Celular</button>
+    <button class="sec" id="bMissoes">📋 Missões</button>
     <button class="sec hide" id="bPular">Pular tutorial</button>
   </div>
   <div class="cx hide" id="dica"></div>
@@ -146,7 +147,11 @@ const VEICULOS={
   sedan:  {nome:'Sedan',        cor:0xc9ced6,larg:1.75,comp:4.4,alt:1.45,porta:true, dif:1.2,precoPB:620,custoPB:260,req:null},
   suv:    {nome:'SUV',          cor:0x1f6b52,larg:1.95,comp:4.4,alt:1.8, porta:false,dif:1.4,precoPB:780,custoPB:340,req:'suv'},
   sensor: {nome:'Sedan com sensor de chuva',cor:0x2b4a7d,larg:1.75,comp:4.4,alt:1.45,porta:true,dif:1.5,precoPB:920,custoPB:400,req:'calib',sensor:true},
-  camera: {nome:'SUV com câmera no para-brisa',cor:0x222327,larg:1.95,comp:4.4,alt:1.8,porta:false,dif:1.7,precoPB:1150,custoPB:520,req:'calib',camera:true}
+  camera: {nome:'SUV com câmera no para-brisa',cor:0x222327,larg:1.95,comp:4.4,alt:1.8,porta:false,dif:1.7,precoPB:1150,custoPB:520,req:'calib',camera:true},
+  // carros dos clientes especiais (não aparecem no sorteio comum)
+  classico:{nome:'Clássico 1972',cor:0xe8d9a8,larg:1.6,comp:3.9,alt:1.5,porta:true,dif:1.3,precoPB:800,custoPB:330,req:'especial'},
+  taxi:   {nome:'Táxi',          cor:0xf5c400,larg:1.75,comp:4.4,alt:1.45,porta:true,dif:1.2,precoPB:620,custoPB:260,req:'especial'},
+  picape: {nome:'Picape',        cor:0xd9641e,larg:1.95,comp:4.6,alt:1.85,porta:true,dif:1.4,precoPB:800,custoPB:340,req:'especial'}
 };
 // Produtos e peças: preço de venda, custo no fornecedor, estoque inicial
 const PRODUTOS={
@@ -163,6 +168,9 @@ const SERVICOS={
   lanterna:{nome:'Lanterna traseira',preco:290,falas:['Bateram na minha lanterna de trás.','Me avisaram que a luz traseira está quebrada.']},
   fusivel:{nome:'Fusível',preco:65,falas:['O som e o acendedor morreram do nada.','Parou tudo no painel, mas a bateria está boa.']},
   calha:{nome:'Calha de chuva',preco:170,falas:['A calha da janela quebrou.','Quando chove entra água pela fresta; a calha soltou.']},
+  polimento:{nome:'Polimento de farol',preco:120,nivel:2,falas:['Meus faróis estão amarelados, parecem velhos.','O farol tá opaco, de noite não vejo nada.']},
+  insulfilm:{nome:'Insulfilm',preco:260,nivel:3,falas:['O sol tá me cozinhando. Coloca uma película?','Quero insulfilm nos vidros, bem caprichado.']},
+  som:{nome:'Instalar som',preco:380,nivel:4,falas:['Comprei um som novo, instala pra mim?','Quero ouvir meu pagode no talo!']},
   venda:{nome:'Venda no balcão',preco:0,falas:[]}
 };
 const PEDIDOS={lampada:'Quero levar uma lâmpada de farol.',lanterna:'Preciso comprar uma lanterna traseira.',fusivel:'Tem fusível aí? Quero levar um.',calha:'Vim comprar um jogo de calhas.',acessorio:'Quero uma palheta nova, a minha só espalha água.'};
@@ -215,7 +223,7 @@ class SaveManager{
   static CHAVE='jrfilipinho_v1';
   static novo(){return{dinheiro:200,rep:50,dia:1,minuto:480,tutorial:false,jogou:false,melhorias:{},conq:{},
     estoque:{...Object.fromEntries(Object.entries(PRODUTOS).map(([k,p])=>[k,p.ini])),pb_popular:2,pb_sedan:1,pb_suv:0,pb_sensor:0,pb_camera:0},
-    cont:{semvaz:0,fusivel:0},stats:SaveManager.stats(),recorrentes:[]};}
+    cont:{semvaz:0,fusivel:0},nivel:1,xp:0,combo:0,missoes:[],missoesDia:0,ajudante:false,ajudanteFeitos:0,camisa:0,fachada:0,letreiro:'JR FILIPINHO',stats:SaveManager.stats(),recorrentes:[]};}
   static stats(){return{fat:0,pecas:0,servicos:[],notas:[],perdidos:0};}
   static cfgPadrao(){return{musica:.5,efeitos:.7,voz:.8,qualidade:'auto',sens:1,vibra:true};}
   // valida cada campo: dados corrompidos voltam ao padrão sem derrubar o jogo
@@ -393,6 +401,7 @@ function criarCarro(tipo,trincado){
     caixa(.12,.09,.18,pintura,s*(W/2+.1),yc+.05,za+.05,g);
     caixa(.02,.03,.18,0x222222,s*(W/2+.06),yc-.15,.15,g);
   }
+  const laterais=g.children.filter(o=>o.material===escuro);
   const rear=caixa(W-.22,Math.hypot(zd-zc,topo-yc),.03,escuro,0,(yc+topo)/2,(zc+zd)/2,g);rear.rotation.x=-Math.atan2(zd-zc,topo-yc);
   // para-brisa
   const vidroMat=t=>new THREE.MeshStandardMaterial({map:textura(256,128,(c,w,h)=>{c.clearRect(0,0,w,h);c.fillStyle='rgba(150,210,235,.45)';c.fillRect(0,0,w,h);
@@ -417,7 +426,7 @@ function criarCarro(tipo,trincado){
   caixa(.6,.16,.03,0xeeeeee,0,.5,L+.07,g);
   caixa(W*.4,.1,.05,0x222222,0,yc-.33,-L-.06,g);
   const calhas=[-1,1].map(s=>caixa(.09,.045,(zc-zb)*.95,mat(0x0c0c0c,{transparent:true,opacity:.85}),s*(W/2-.04),topo-.08,(zb+zc)/2,g));
-  g.userData={tipo,vidro,vidroMat,extra,retro,limp,rodas,farol,lant,seta,re,calhas,L,W};
+  laterais.push(rear);g.userData={laterais,tipo,vidro,vidroMat,extra,retro,limp,rodas,farol,lant,seta,re,calhas,L,W};
   return g;
 }
 function caixaPlano(w,h,m,x,y,z,p){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);o.position.set(x,y,z);p.add(o);return o;}
@@ -457,8 +466,8 @@ function criarMundo(scene){
   caixa(6.4,.6,.2,0x8c2f23,-4.4,.3,7,g);caixa(6.4,2.1,.05,vidroM,-4.4,1.65,7,g);col(-4.4,7,6.4,.2,true);
   for(let x=-7.6;x<=-1.2;x+=1.6)caixa(.07,2.1,.1,0x2b2f36,x,1.65,7,g);
   caixa(18.4,.6,.24,0x1f4fa3,0,3.05,7,g);
-  placa('JR FILIPINHO',8,1.15,'#b3261e','#ffd23f',-1,3.95,7.14,g);
-  caixa(8.2,1.3,.14,0x7a1b15,-1,3.95,7.03,g);
+  const letreiro=placa('JR FILIPINHO',8,1.15,'#b3261e','#ffd23f',-1,3.95,7.14,g);
+  const fundoLetreiro=caixa(8.2,1.3,.14,0x7a1b15,-1,3.95,7.03,g);
   placa('PARA-BRISAS • FARÓIS • ACESSÓRIOS',6.5,.34,'#1f4fa3','#ffffff',-1,3.05,7.14,g);
   // porta de vidro (abre sozinha)
   const porta=[-.57,.57].map(x=>{const p=new THREE.Group();p.position.set(x,0,7);g.add(p);caixa(1.1,2.6,.05,vidroM,0,1.3,0,p);caixa(.05,.5,.1,mat(0xcccccc,{metalness:.9}),x<0?.4:-.4,1.2,.02,p);caixa(1.12,.07,.08,0x2b2f36,0,2.6,0,p);return p;});
@@ -518,7 +527,7 @@ function criarMundo(scene){
     for(let i=-2;i<=2;i+=2)for(let y=1.2;y<h-.6;y+=1.5)caixa(1,.8,.05,0x2d4059,x+i*1.1,y,17.08,g);}
   for(const x of[-14,14]){cil(.08,.1,4,0x4a4f57,x,2,9.6,g);esfera(.22,mat(0xfff3b0,{emissive:0xffe58a}),x,4.1,9.6,g);
     for(const z of[-5,3]){cil(.18,.24,1.8,0x6b4a2b,x,.9,z,g);esfera(1.2,0x3f7d3a,x,2.5,z,g);}}
-  return{grupo:g,colisores,porta,enfeite,organizaveis};
+  return{grupo:g,colisores,porta,enfeite,organizaveis,letreiro,fundoLetreiro};
 }
 
 /* ============ PlayerController e CameraController ============ */
@@ -793,6 +802,7 @@ class EconomyManager{
       b.onclick=()=>{fn();this.g.audio.sfx('caixa');this.g.salvar();this.computador();};l.appendChild(b);lista.appendChild(l);};
     lista.insertAdjacentHTML('beforeend','<h2 style="margin-top:8px">Melhorias</h2>');
     for(const[k,m]of Object.entries(MELHORIAS))linha(`<b>${m.nome}</b><br>${m.desc}`,d.melhorias[k]?'✓ Comprado':'R$ '+m.preco,!d.melhorias[k]&&d.dinheiro>=m.preco,()=>{this.gastar(m.preco);d.melhorias[k]=true;if(k==='visual')this.rep(10);this.g.aplicaMelhorias();});
+    this.g.prog.computador(lista,linha);
     lista.insertAdjacentHTML('beforeend','<h2 style="margin-top:8px">Estoque e fornecedor</h2>');
     for(const k in d.estoque)linha(`${inv.nome(k)} — <b>${d.estoque[k]}</b>/${inv.limite()}`,'+1 · R$ '+inv.custo(k),d.estoque[k]<inv.limite()&&d.dinheiro>=inv.custo(k),()=>{this.gastar(inv.custo(k),true);d.estoque[k]++;});
   }
@@ -816,6 +826,7 @@ class DialogueManager{
 }
 
 /* ============ CustomerManager ============ */
+const g_nivel=(d,k)=>d.nivel>=(SERVICOS[k].nivel||1);
 const VAGAS_BALCAO=[[-4.5,3.2],[-2.7,3.9]];
 class CustomerManager{
   constructor(g){this.g=g;this.lista=[];this.proximo=8;}
@@ -824,17 +835,21 @@ class CustomerManager{
   criar(op={}){
     if(this.lista.length>=2)return null;
     const d=this.g.dados;
-    let servico=op.servico||pick(['parabrisa','parabrisa','lampada','lanterna','fusivel','calha','venda','venda']);
+    let servico=op.servico||pick(['parabrisa','parabrisa','lampada','lanterna','fusivel','calha','venda','venda',...['polimento','insulfilm','som'].filter(k=>g_nivel(d,k))]);
     if(servico!=='venda'&&!this.baiaLivre())servico='venda';
     let rec=null;
     if(!op.servico&&d.recorrentes.length&&Math.random()<.25)rec=d.recorrentes.shift();
-    const fem=rec?!!rec.fem:op.fem??Math.random()<.45;
+    let esp=null;
+    const livres=ESPECIAIS.filter(e=>!this.lista.some(c=>c.nome===e.nome));
+    if(!op.servico&&!rec&&d.nivel>=2&&this.baiaLivre()&&livres.length&&Math.random()<(op.especial?1:.15))esp=pick(livres);
+    if(esp){servico=pick(esp.servicos.filter(k=>g_nivel(d,k)));}
+    const fem=esp?esp.fem:rec?!!rec.fem:op.fem??Math.random()<.45;
     const usados=this.lista.map(c=>c.nome);
-    const nome=rec?.nome||pick((fem?NOMES_F:NOMES_M).filter(n=>!usados.includes(n)));
+    const nome=esp?.nome||rec?.nome||pick((fem?NOMES_F:NOMES_M).filter(n=>!usados.includes(n)));
     let perfil=op.perfil||(rec?'retorno':pick(['tranquilo','apressado','conversador','negociador','exigente']));
     if(rec?.troca){servico='venda';perfil='retorno';}
     const veiculos=Object.keys(VEICULOS).filter(k=>!VEICULOS[k].req||d.melhorias[VEICULOS[k].req]);
-    const c={nome,fem,perfil,servico,veiculo:op.veiculo||pick(veiculos),produto:rec?.troca||pick(Object.keys(PRODUTOS)),troca:!!rec?.troca,volta:!!rec&&!rec.troca,
+    const c={nome,fem,perfil,servico,veiculo:esp?.veiculo||op.veiculo||pick(veiculos),especial:!!esp,produto:rec?.troca||pick(Object.keys(PRODUTOS)),troca:!!rec?.troca,volta:!!rec&&!rec.troca,
       estado:'chegando',pac:PERFIS[perfil].pac,paciencia:PERFIS[perfil].pac,bonus:0,preco:0,rota:[],carro:null,tutorial:!!op.tutorial,quebrado:Math.random()<.5?0:1};
     c.h=criarPessoa({pele:pick([0xf0c4a0,0xc98d62,0x8d5a3a,0x5e3a24,0xe0a880]),camisa:pick([0xd9372c,0x2a9d5c,0xf2b705,0x7c3aed,0xe76f9b,0x0ea5b7,0xf1f1f1]),
       calca:pick([0x334b6b,0x222222,0x6b5b45]),sapato:pick([0x222222,0x8a5a2e,0xeeeeee]),cabelo:pick([0x1a100a,0x4a2c17,0xb8860b,0x777777,0x8a2f1a]),fem});
@@ -842,6 +857,7 @@ class CustomerManager{
     if(c.troca)c.fala=`Levei o produto errado. Vim trocar pela peça certa: ${PRODUTOS[c.produto].nome.toLowerCase()}.`;
     else if(servico==='venda')c.fala=PEDIDOS[c.produto];
     else c.fala=pick(SERVICOS[servico].falas);
+    if(esp){c.fala=esp.fala+' '+c.fala;this.g.ui.aviso(`🌟 Cliente especial: ${esp.nome}! Paga bem mais.`,'#b45309');}
     if(c.volta)c.fala='Voltei porque gostei! Até indiquei vocês. '+c.fala;
     if(perfil==='apressado')c.fala+=' Estou com muita pressa!';
     if(servico==='venda'){
@@ -857,9 +873,16 @@ class CustomerManager{
   }
   preparaDefeito(c){
     const u=c.carro.userData;
+    if(c.servico==='polimento')u.farol.forEach(f=>{f.material.color.set(0x8a7a3a);f.material.emissive.set(0x3a3210);});
     if(c.servico==='lampada')u.farol.forEach((f,i)=>f.material.emissiveIntensity=i===c.quebrado?0:.9);
     if(c.servico==='lanterna'){u.lant[c.quebrado].material.color.set(0x3a1010);u.lant[c.quebrado].material.emissiveIntensity=0;u.lant[c.quebrado].rotation.z=.35;}
     if(c.servico==='calha'){u.calhas[c.quebrado].rotation.x=.14;u.calhas[c.quebrado].position.y-=.14;}
+  }
+  consertaVisual(c){
+    const u=c.carro?.userData;if(!u)return;
+    u.farol.forEach(f=>{f.material.color.set(0xfff3c0);f.material.emissive.set(0xfff3c0);f.material.emissiveIntensity=.15;});
+    u.lant.forEach(l=>{l.material.color.set(0xd91f1f);l.rotation.z=0;});
+    u.calhas.forEach(x=>{x.visible=true;x.rotation.x=0;x.position.y=VEICULOS[c.veiculo].alt-.08;});
   }
   anda(obj,rota,vel,dt){
     const a=rota[0];if(!a)return true;
@@ -873,7 +896,7 @@ class CustomerManager{
       let anim='parado';
       if(c.carro&&c.rotaCarro?.length){
         const r=this.anda(c.carro,c.rotaCarro,6,dt);
-        if(Array.isArray(r)){const sinal=c.estado==='saindo'?-1:1;const alvo=Math.atan2(-r[0]*sinal,-r[1]*sinal);let a=alvo-c.carro.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));c.carro.rotation.y+=a*Math.min(1,dt*6);
+        if(Array.isArray(r)){const sinal=c.estado==='saindo'&&c.rotaCarro.length===3?-1:1; /* ré só até sair da vaga */ const alvo=Math.atan2(-r[0]*sinal,-r[1]*sinal);let a=alvo-c.carro.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));c.carro.rotation.y+=a*Math.min(1,dt*6);
           c.carro.userData.rodas.forEach(w=>w.rotation.x+=dt*12);}
         else if(c.estado==='chegando'){c.carro.rotation.y=0;c.h.root.visible=true;c.h.root.position.set(2.7,0,1.4);c.rota=[V(2,3.6)];}
       }
@@ -888,7 +911,7 @@ class CustomerManager{
       }
       if(c.estado==='esperando'){
         if(!c.tutorial){c.pac-=dtJogo;}
-        if(c.pac<=0){g.ui.balao(c.h.root,'Demorou demais, vou embora!');g.dados.stats.perdidos++;g.eco.rep(-6);g.errou();this.despedir(c);}
+        if(c.pac<=0){g.ui.balao(c.h.root,'Demorou demais, vou embora!');g.dados.stats.perdidos++;g.prog.quebraCombo();g.eco.rep(-6);g.errou();this.despedir(c);}
       }
       if((c.estado==='esperando'||c.estado==='atendido')&&!c.rota.length){
         const p=g.player.pos;c.h.root.rotation.y=Math.atan2(p.x-c.h.root.position.x,p.z-c.h.root.position.z);
@@ -932,7 +955,7 @@ class ServiceManager{
     c.falando=3;g.player.gesticular('falar',3);
     const veic=c.carro?`<br><small>Veículo: ${VEICULOS[c.veiculo].nome}</small>`:'';
     const bts=[];
-    const ids=Object.keys(SERVICOS);
+    const ids=Object.keys(SERVICOS).filter(k=>g.prog.liberado(k));
     ids.forEach(k=>bts.push({t:SERVICOS[k].nome,c:'sec',manter:true,f:()=>{
       if(k===c.servico){g.ui.fechar();this.orcamento(c);}else{c.bonus-=.06;g.errou();g.ui.aviso(`${c.nome}: "Não é isso não..."`,'#b91c1c');}}}));
     if(c.perfil==='conversador'&&!c.conversou)bts.unshift({t:'💬 Puxar conversa',f:()=>{c.conversou=true;c.bonus+=.12;c.falando=4;g.ui.balao(c.h.root,pick(['E o jogo de ontem, hein?','Meu cunhado também tem loja!','Esse calor tá demais, né?']));setTimeout(()=>g.modo==='jogo'&&this.atender(c),1800);}});
@@ -941,7 +964,7 @@ class ServiceManager{
   }
   orcamento(c){
     const g=this.g,base=this.precoBase(c),limite=PERFIS[c.perfil].margem+(g.dados.rep-50)/400;
-    const aceitar=v=>{c.preco=v;g.audio.sfx('ui');this.iniciar(c);};
+    const aceitar=v=>{c.preco=c.especial?Math.round(v*1.6):v;g.audio.sfx('ui');this.iniciar(c);};
     const propor=f=>{const v=Math.round(base*f);
       if(f<=limite||c.tutorial){c.bonus+=f<1?.06:0;aceitar(v);return;}
       if(c.perfil==='negociador'){const contra=Math.round(base*.9);g.ui.modal(c.nome,`<p>“R$ ${v}? Faz por <b>R$ ${contra}</b> que eu fecho!”</p>`,[{t:'Fechar por R$ '+contra,f:()=>aceitar(contra)},{t:'Não dá',c:'perigo',f:()=>this.recusou(c)}]);return;}
@@ -949,7 +972,7 @@ class ServiceManager{
     g.ui.modal('Orçamento',`<p><b>${SERVICOS[c.servico].nome}</b>${c.servico==='venda'?' — '+PRODUTOS[c.produto].nome:''}<br>Preço de tabela: R$ ${base}</p>`,[
       {t:`Com desconto · R$ ${Math.round(base*.9)}`,c:'sec',f:()=>propor(.9)},{t:`Tabela · R$ ${base}`,f:()=>propor(1)},{t:`Puxado · R$ ${Math.round(base*1.2)}`,c:'sec',f:()=>propor(1.2)}],true);
   }
-  recusou(c){this.g.ui.balao(c.h.root,'Tá caro! Vou em outro lugar.');this.g.eco.rep(-3);this.g.dados.stats.perdidos++;this.g.errou();this.g.cli.despedir(c);}
+  recusou(c){this.g.ui.balao(c.h.root,'Tá caro! Vou em outro lugar.');this.g.eco.rep(-3);this.g.dados.stats.perdidos++;this.g.prog.quebraCombo();this.g.errou();this.g.cli.despedir(c);}
   iniciar(c){
     const g=this.g;if(c.estado!=='esperando'||!g.cli.lista.includes(c))return;c.estado='atendido';
     const s={c,i:0,notas:[],flags:{},passos:[]};this.atual=s;
@@ -983,7 +1006,10 @@ class ServiceManager{
     let nota=q+c.bonus+(espera-.5)*.15;if(c.perfil==='exigente')nota-=(1-q)*.3;
     const estrelas=clamp(Math.round(nota*5),1,5);
     let valor=c.preco;if(estrelas<=2)valor=Math.round(valor*.6);if(estrelas===5&&c.perfil!=='negociador')valor+=Math.round(c.preco*.08);
+    const mult=c.tutorial?1:g.prog.combo(estrelas);if(mult>1){valor=Math.round(valor*mult);g.ui.aviso(`🔥 Combo x${d.combo}: +${Math.round((mult-1)*100)}%`,'#c2410c');}
     g.eco.receber(valor);g.eco.rep((estrelas-3)*3);
+    g.prog.xp(15+estrelas*8+(c.servico==='parabrisa'?40:0)+(c.especial?30:0));
+    g.prog.evento({tipo:'servico',servico:c.servico,estrelas,valor,vazamento:!!s.flags.vazamento,errado:!!s.flags.errado});
     d.stats.servicos.push(`${SERVICOS[c.servico].nome} (${c.nome}): R$ ${valor} ${'★'.repeat(estrelas)}`);d.stats.notas.push(estrelas);
     // conquistas e clientes recorrentes
     if(c.servico==='parabrisa'){g.conq.ganhar('pb1');if(!s.flags.vazamento&&++d.cont.semvaz>=10)g.conq.ganhar('semvaz');}
@@ -1047,6 +1073,7 @@ class QuickServiceManager{
     const p=(estacao,texto,run,extra={})=>({estacao,texto,run,...extra});
     const pegar=(k,titulo,pergunta,ops,certa)=>p(k,titulo,f=>g.inv.usar(k,()=>mg.escolha(PRODUTOS[k].nome,pergunta,ops,certa,f)),{apos:()=>P.segura('caixa')});
     const solta=()=>P.segura(null);
+    const meu=VEICULOS[c.veiculo]?.nome,modelos=embaralha([meu,...embaralha(Object.values(VEICULOS).map(x=>x.nome).filter(n=>n!==meu)).slice(0,2)]);
     const tool=p('bancada','Pegue a ferramenta na bancada',f=>mg.escolha('Bancada','Qual ferramenta usar aqui?',['Chave e alavanca plástica','Pistola de cola PU','Ventosa'],0,f),{apos:()=>P.segura('ferramenta'),evento:'ferramenta'});
     if(c.servico==='lampada'){
       const tipo=pick(['H4','H7','H1']);
@@ -1068,10 +1095,22 @@ class QuickServiceManager{
       p('cDentro','Teste o sistema elétrico',f=>mg.toques('Teste','Ligue cada item para conferir.',['Ignição','Rádio','Acendedor','Painel'],f,true))];
     if(c.servico==='calha')return[
       p('cLado','Identifique a calha danificada',f=>mg.escolha('Diagnóstico','Qual calha está solta (olhando de trás do carro)?',['Esquerda','Direita'],q,f)),
-      pegar('calha','Selecione o modelo compatível',`O veículo é: <b>${VEICULOS[c.veiculo].nome}</b>.`,embaralha(Object.values(VEICULOS)).map(x=>'Modelo '+x.nome),0),
+      pegar('calha','Selecione o modelo compatível',`O veículo é: <b>${VEICULOS[c.veiculo].nome}</b>.`,modelos.map(x=>'Modelo '+x),modelos.indexOf(VEICULOS[c.veiculo].nome)),
       p('cLado','Remova a calha antiga',f=>mg.sequencia('Remoção',['Baixar o vidro','Descolar a ponta','Puxar devagar a calha'],f),{apos:()=>{u.calhas[q].visible=false;solta();}}),
       p('cLado','Limpe a área',f=>mg.esfregar('Limpeza','Limpe antes de colar.','#6b5b3a',f)),
       p('cLado','Instale a calha nova',f=>mg.contorno('Acabamento da calha','corte',1,f),{apos:()=>{const x=u.calhas[q];x.visible=true;x.rotation.x=0;x.position.y=VEICULOS[c.veiculo].alt-.08;}})];
+    if(c.servico==='polimento')return[tool,
+      p('cFrente','Proteja a pintura em volta do farol',f=>mg.toques('Proteção','Passe fita em volta dos faróis.',['Fita de cima','Fita da direita','Fita de baixo','Fita da esquerda'],f)),
+      p('cFrente','Lixe a camada amarelada',f=>mg.esfregar('Lixamento','Lixe até sair todo o amarelo.','#8a7a3a',f),{apos:solta}),
+      p('cFrente','Aplique o polidor e dê brilho',f=>mg.esfregar('Polimento','Espalhe o polidor.','#e8e8e8',f),{apos:()=>{g.cli.consertaVisual(c);u.farol.forEach(x=>x.material.emissiveIntensity=.9);}})];
+    if(c.servico==='insulfilm')return[
+      p('cLado','Lave os vidros',f=>mg.esfregar('Limpeza','Vidro sujo faz bolha na película.','#6b5b3a',f)),
+      p('cLado','Corte a película no molde',f=>mg.contorno('Corte da película','corte',1.1,f)),
+      p('cDentro','Aplique e tire as bolhas',f=>mg.esfregar('Bolhas','Passe a espátula em todas as bolhas.','#bfe6ff',f),{apos:()=>{const m=mat(0x050608,{metalness:.9,roughness:.08});u.laterais.forEach(x=>x.material=m);}})];
+    if(c.servico==='som')return[tool,
+      p('cDentro','Solte o painel e retire o rádio antigo',f=>mg.sequencia('Desmontagem',['Desligar a bateria','Soltar a moldura do painel','Tirar os parafusos','Puxar o rádio antigo'],f),{apos:solta}),
+      p('cDentro','Ligue os fios do aparelho novo',f=>mg.sequencia('Fiação',['Ligar o fio terra','Ligar o positivo','Ligar o pós-chave','Conectar os alto-falantes','Conectar a antena'],f)),
+      p('cDentro','Teste o som',f=>mg.toques('Teste','Confira cada saída.',['Frente esq.','Frente dir.','Fundo dir.','Fundo esq.'],f,true),{apos:()=>[523,659,784,659,1047].forEach((n,i)=>g.audio.tom(n,.25,'square',.12,i*.18))})];
     // venda no balcão
     const k=c.produto,nomes=Object.keys(PRODUTOS),total=c.preco,nota=Math.ceil((total+1)/50)*50;
     s.escolhido=k;
@@ -1124,6 +1163,110 @@ class TutorialManager{
   pular(){this.g.serv.cancelar();this.g.cli.limpar();this.g.dados.tutorial=true;this.g.salvar();this.g.ui.aviso('Tutorial pulado. Bom trabalho!');}
 }
 
+/* ============ Progressão: níveis, missões, combo, ajudante, especiais e visual ============ */
+const xpDoNivel=n=>80+n*40;                        // XP para sair do nível n
+const LIBERA={2:'Polimento de farol e clientes especiais',3:'Insulfilm e contratação de ajudante',4:'Instalação de som',5:'Fachada roxa e camisa preta'};
+const MISSOES={
+  clientes:{txt:'Atenda 3 clientes',meta:3,din:80,xp:40,vale:e=>e.tipo==='servico'?1:0},
+  cinco:{txt:'Ganhe 5 estrelas 2 vezes',meta:2,din:120,xp:60,vale:e=>e.tipo==='servico'&&e.estrelas===5?1:0},
+  vidro:{txt:'Troque 1 para-brisa sem vazamento',meta:1,din:150,xp:70,vale:e=>e.servico==='parabrisa'&&!e.vazamento?1:0},
+  vendas:{txt:'Faça 2 vendas certas',meta:2,din:70,xp:35,vale:e=>e.servico==='venda'&&!e.errado?1:0},
+  rapidos:{txt:'Faça 2 serviços no carro (sem ser para-brisa)',meta:2,din:110,xp:55,vale:e=>e.tipo==='servico'&&!['venda','parabrisa'].includes(e.servico)?1:0},
+  faturar:{txt:'Fature R$ 800 em atendimentos',meta:800,din:130,xp:50,vale:e=>e.tipo==='servico'?e.valor:0},
+  limpar:{txt:'Limpe 1 sujeira do chão',meta:1,din:40,xp:20,vale:e=>e.tipo==='limpar'?1:0}
+};
+const ESPECIAIS=[
+  {nome:'Seu Osvaldo',fem:false,veiculo:'classico',servicos:['polimento','calha'],fala:'Esse carro era do meu pai. Cuida dele como se fosse seu, viu?'},
+  {nome:'Nando Taxista',fem:false,veiculo:'taxi',servicos:['fusivel','lampada'],fala:'Cada minuto parado é corrida perdida, parceiro!'},
+  {nome:'Bia da Picape',fem:true,veiculo:'picape',servicos:['lanterna','lampada'],fala:'Peguei estrada de terra a noite toda. Dá um jeito pra mim?'}
+];
+const AJUDA={venda:1,lampada:2,fusivel:2,calha:3,lanterna:3,polimento:3}; // nível que o ajudante precisa
+const PRECO_AJUDANTE=1200,SALARIO_AJUDANTE=40;
+const CAMISAS=[['Azul',0x1f4fa3,1],['Vermelha',0xb3261e,1],['Verde',0x15803d,2],['Laranja',0xd97706,3],['Preta',0x17181c,5]];
+const FACHADAS=[['Vermelha','#b3261e',0x7a1b15,1],['Azul','#1d4ed8',0x142f7a,1],['Verde','#15803d',0x0d4a24,2],['Preta','#17181c',0x050505,3],['Roxa','#7c3aed',0x4c1d95,5]];
+
+class Progresso{
+  constructor(g){this.g=g;}
+  get d(){return this.g.dados;}
+  liberado(servico){return this.d.nivel>=(SERVICOS[servico].nivel||1);}
+  xp(v){
+    const d=this.d;d.xp+=v;
+    while(d.xp>=xpDoNivel(d.nivel)){d.xp-=xpDoNivel(d.nivel);d.nivel++;
+      this.g.ui.aviso(`⬆ Nível ${d.nivel}!${LIBERA[d.nivel]?' Liberado: '+LIBERA[d.nivel]:''}`,'#7c3aed');this.g.audio.sfx('conquista');}
+  }
+  novasMissoes(){
+    const d=this.d;if(d.missoesDia===d.dia&&d.missoes.length)return;
+    const ids=embaralha(Object.keys(MISSOES)).slice(0,3);
+    d.missoes=ids.map(id=>({id,prog:0,feita:false}));d.missoesDia=d.dia;
+  }
+  evento(e){
+    for(const m of this.d.missoes){const def=MISSOES[m.id];if(!def||m.feita)continue;
+      m.prog=Math.min(def.meta,m.prog+def.vale(e));
+      if(m.prog>=def.meta){m.feita=true;this.d.dinheiro+=def.din;this.g.ui.aviso(`✅ Missão: ${def.txt} · +R$ ${def.din}`,'#0f766e');this.xp(def.xp);}}
+  }
+  // cada 5 estrelas seguidas aumenta o pagamento em 10%, até 50%
+  combo(estrelas){const d=this.d;d.combo=estrelas===5?d.combo+1:0;return 1+Math.min(5,Math.max(0,d.combo-1))*.1;}
+  quebraCombo(){this.d.combo=0;}
+  telaMissoes(){
+    this.g.ui.dono=null;
+    this.g.ui.modal('📋 Missões do dia',this.d.missoes.map(m=>{const x=MISSOES[m.id];return`<div class="linha"><span>${m.feita?'✅':'⬜'} ${x.txt}<br>Prêmio: R$ ${x.din} + ${x.xp} XP</span><b>${m.prog}/${x.meta}</b></div>`;}).join('')+
+      `<p>Nível <b>${this.d.nivel}</b> · ${this.d.xp}/${xpDoNivel(this.d.nivel)} XP · Combo ${this.d.combo}</p>`,[{t:'Fechar',c:'sec'}]);
+  }
+  // blocos extras do computador da loja
+  computador(lista,linha){
+    const d=this.d,titulo=t=>lista.insertAdjacentHTML('beforeend',`<h2 style="margin-top:8px">${t}</h2>`);
+    titulo('Ajudante');
+    const nv=this.g.ajudante.nivel();
+    if(!d.ajudante)linha(`<b>Contratar o Juninho</b><br>Atende o balcão sozinho e aprende com o tempo. Salário: R$ ${SALARIO_AJUDANTE}/dia`,d.nivel<3?'🔒 Nível 3':'R$ '+PRECO_AJUDANTE,d.nivel>=3&&d.dinheiro>=PRECO_AJUDANTE,()=>{this.g.eco.gastar(PRECO_AJUDANTE);d.ajudante=true;});
+    else linha(`<b>Juninho</b> — nível ${nv}<br>${nv===1?'Faz vendas':nv===2?'Faz vendas, lâmpadas e fusíveis':'Faz vendas e todos os serviços rápidos, menos insulfilm e som'} · ${d.ajudanteFeitos} atendimentos`,'✓ Contratado',false,()=>{});
+    titulo('Personalizar');
+    for(const[campo,rotulo,ops] of[['camisa','Camisa',CAMISAS],['fachada','Fachada',FACHADAS]]){
+      const i=d[campo]%ops.length;let j=i;do j=(j+1)%ops.length;while(ops[j].at(-1)>d.nivel);
+      linha(`<b>${rotulo}</b>: ${ops[i][0]}<br>Mais cores ao subir de nível`,'Trocar',true,()=>{d[campo]=j;this.g.aplicaVisual();});
+    }
+    lista.insertAdjacentHTML('beforeend','<div class="linha"><span><b>Letreiro</b></span><input class="nome" maxlength="18" style="width:170px;padding:7px;border-radius:8px;-webkit-user-select:text;user-select:text"></div>');
+    const inp=lista.querySelector('input.nome');inp.value=d.letreiro;
+    inp.onchange=()=>{d.letreiro=inp.value.trim().toUpperCase()||'JR FILIPINHO';this.g.aplicaVisual();this.g.salvar();};
+  }
+}
+
+/* Juninho: pega quem está esperando há alguns segundos */
+class Ajudante{
+  constructor(g){
+    this.g=g;this.h=criarPessoa({pele:0x8d5a3a,camisa:0xffc21a,calca:0x252b36,sapato:0x222222,cabelo:0x1a100a});
+    this.h.root.scale.setScalar(.95);g.scene.add(this.h.root);this.reset();
+  }
+  reset(){this.alvo=null;this.t=0;this.rota=[];this.espera=new Map();this.h.root.position.set(-6.2,0,1.2);this.h.root.rotation.y=0;}
+  nivel(){return Math.min(3,1+Math.floor(this.g.dados.ajudanteFeitos/6));}
+  update(dt){
+    const g=this.g,d=g.dados,h=this.h;h.root.visible=!!d.ajudante;if(!d.ajudante)return;
+    let anim='parado';
+    if(this.alvo&&!g.cli.lista.includes(this.alvo)){this.alvo=null;this.rota=[V(-6.2,1.2)];}
+    if(!this.alvo&&!g.ui.aberto){
+      for(const c of g.cli.lista){
+        if(c.estado!=='esperando'||c.tutorial||c.especial||(AJUDA[c.servico]||9)>this.nivel())continue;
+        if(c.servico==='venda'&&!d.estoque[c.produto])continue;
+        const t=(this.espera.get(c)||0)+dt;this.espera.set(c,t);
+        if(t<12)continue;
+        this.alvo=c;c.estado='ajudante';this.t=c.servico==='venda'?8:25-this.nivel()*3;
+        const p=c.h.root.position;this.rota=c.carro?[V(1.5,1),V(3,1)]:[V(-6.7,1.2),V(-6.7,p.z),V(p.x-.9,p.z)];
+        g.ui.balao(h.root,'Deixa comigo, patrão!');break;
+      }
+    }
+    if(this.rota.length){const r=g.cli.anda(h.root,this.rota,2.2,dt);if(Array.isArray(r)){anim='andar';h.root.rotation.y=Math.atan2(r[0],r[1]);}}
+    else if(this.alvo){anim='trabalhar';this.t-=dt;if(this.t<=0)this.concluir();}
+    animar(h,anim,dt);
+  }
+  concluir(){
+    const g=this.g,d=g.dados,c=this.alvo;this.alvo=null;this.rota=c.carro?[V(1.5,1),V(-6.2,1.2)]:[V(-6.7,c.h.root.position.z),V(-6.7,1.2),V(-6.2,1.2)];
+    const k=c.servico==='venda'?c.produto:c.servico;
+    if(d.estoque[k]>0)d.estoque[k]--;else if(PRODUTOS[k])g.eco.gastar(PRODUTOS[k].custo,true);
+    const valor=g.serv.precoBase(c);g.eco.receber(valor);d.ajudanteFeitos++;
+    d.stats.servicos.push(`Juninho: ${SERVICOS[c.servico].nome} (${c.nome}): R$ ${valor}`);
+    g.cli.consertaVisual(c);g.prog.xp(8);g.ui.aviso(`🧢 Juninho atendeu ${c.nome}: +R$ ${valor}`);g.cli.despedir(c);g.salvar();
+  }
+}
+
 /* ============ GameManager ============ */
 class GameManager{
   constructor(){
@@ -1141,7 +1284,8 @@ class GameManager{
     this.cli=new CustomerManager(this);this.dialogo=new DialogueManager(this);this.serv=new ServiceManager(this);this.parabrisa=new WindshieldService(this);
     this.rapidos=new QuickServiceManager(this);this.mini=new MiniGames(this);this.eco=new EconomyManager(this);this.conq=new AchievementManager(this);
     this.inv=new InventoryManager(this);this.tutorial=new TutorialManager(this);
-    this.criaEfeitos();this.entradas();this.qualidade();this.aplicaMelhorias();this.menu();
+    this.prog=new Progresso(this);this.ajudante=new Ajudante(this);
+    this.criaEfeitos();this.entradas();this.qualidade();this.aplicaMelhorias();this.aplicaVisual();this.menu();
     this.relogio=performance.now();this.fpsT=0;this.fpsN=0;this.nivelAuto=0;this.vaziaT=0;this.ambT=3;this.ruaT=5;this.autoSaveT=0;this.contextoPerdido=false;
     requestAnimationFrame(t=>this.loop(t));
   }
@@ -1179,6 +1323,14 @@ class GameManager{
   errou(){this.audio.sfx('erro');this.vibra(120);this.dialogo.falar('erro');}
   vibra(ms){if(this.cfg.vibra&&navigator.vibrate)try{navigator.vibrate(ms);}catch(e){}}
   salvar(){const ok=SaveManager.gravar(this.dados,this.cfg);if(ok)this.autoSaveT=0;return ok;}
+  aplicaVisual(){
+    const d=this.dados,camisa=CAMISAS[d.camisa%CAMISAS.length][1],[,cor,borda]=FACHADAS[d.fachada%FACHADAS.length];
+    if(!this.matCamisa){const antigo=mat(PERSONAGEM.camisa);this.matCamisa=antigo.clone();this.player.h.root.traverse(o=>{if(o.material===antigo)o.material=this.matCamisa;});}
+    this.matCamisa.color.set(camisa);
+    const w=this.world;w.fundoLetreiro.material=mat(borda);
+    w.grupo.remove(w.letreiro);w.letreiro.geometry.dispose();w.letreiro.material.map?.dispose();w.letreiro.material.dispose();
+    w.letreiro=placa(d.letreiro,8,1.15,cor,'#ffd23f',-1,3.95,7.14,w.grupo);
+  }
   aplicaMelhorias(){this.world.enfeite.visible=!!this.dados.melhorias.visual;}
   qualidade(){
     const q=this.cfg.qualidade,n=q==='alta'?0:q==='media'?1:q==='baixa'?2:(this.nivelAuto||0);
@@ -1220,6 +1372,7 @@ class GameManager{
     $('bCorre').onpointerdown=()=>{this.correndo=!this.correndo;$('bCorre').style.background=this.correndo?'#16a34a':'';};
     $('dica').onclick=()=>this.interagir();
     $('bPausa').onclick=()=>this.pausar();
+    $('bMissoes').onclick=()=>{if(!this.ui.aberto&&!this.pausado)this.prog.telaMissoes();};
     $('bReabrir').onclick=()=>this.ui.reabrir();
     $('bPular').onclick=()=>this.ui.confirmar('Pular o tutorial?',()=>this.tutorial.pular());
     $('bEsperar').onclick=()=>{this.esperando=!this.esperando;};
@@ -1240,7 +1393,7 @@ class GameManager{
     if(c)return{t:'Atender '+c.c.nome,f:()=>this.serv.atender(c.c)};
     if(this.tutorial.ativo())return null;
     const suj=this.sujeiras.find(s=>d(s.position.x,s.position.z)<1.1);
-    if(suj)return{t:'Limpar o chão',f:()=>this.mini.esfregar('Faxina','Esfregue a sujeira do chão.','#5a4632',()=>{this.scene.remove(suj);this.sujeiras.splice(this.sujeiras.indexOf(suj),1);this.eco.rep(1);this.player.gesticular('trabalhar',1.5);this.ui.aviso('Loja limpinha! +1 reputação');})};
+    if(suj)return{t:'Limpar o chão',f:()=>this.mini.esfregar('Faxina','Esfregue a sujeira do chão.','#5a4632',()=>{this.scene.remove(suj);this.sujeiras.splice(this.sujeiras.indexOf(suj),1);this.eco.rep(1);this.prog.evento({tipo:'limpar'});this.player.gesticular('trabalhar',1.5);this.ui.aviso('Loja limpinha! +1 reputação');})};
     if(perto('pc'))return{t:'Computador: estoque e melhorias',f:()=>this.eco.computador()};
     if(perto('caixa'))return{t:'Ver o caixa do dia',f:()=>{this.audio.sfx('caixa');this.ui.modal('Caixa',`<p>Faturamento hoje: <b>R$ ${this.dados.stats.fat}</b><br>Dinheiro total: R$ ${this.dados.dinheiro}</p>`,[{t:'Fechar'}]);}};
     if(perto('cafe'))return{t:'Tomar um café',f:()=>{this.player.energia=100;this.player.gesticular('cafe',3.5,'cafe');this.ui.balao(this.player.h.root,'Cafezinho pra dar um gás!');}};
@@ -1255,7 +1408,7 @@ class GameManager{
 
   /* ---- menus ---- */
   menu(){
-    this.modo='menu';this.pausado=false;this.esperando=false;this.ui.fechar();this.ui.descartar();this.ui.dono=null;this.ui.limpaBaloes();this.serv.cancelar();this.cli.limpar();
+    this.modo='menu';this.pausado=false;this.esperando=false;this.ui.fechar();this.ui.descartar();this.ui.dono=null;this.ui.limpaBaloes();this.serv.cancelar();this.cli.limpar();this.ajudante.reset();
     $('menu').classList.remove('hide');$('hud').classList.add('hide');$('toque').classList.add('hide');$('pausa').classList.add('hide');
     this.carroMenu.visible=true;this.player.reset();this.player.pos.set(-3.1,0,2.75);this.player.h.root.rotation.y=.35;
     this.audio.noMenu=true;this.audio.volumes();this.seta.visible=this.anel.visible=false;
@@ -1269,7 +1422,7 @@ class GameManager{
   comecar(){
     this.modo='jogo';this.dados.jogou=true;this.carroMenu.visible=false;this.player.reset();this.cam.yaw=0;this.cam.pitch=.45;this.cam.olho.set(-4.5,3,4.5);
     $('menu').classList.add('hide');$('hud').classList.remove('hide');$('toque').classList.toggle('hide',!toque);$('controles').classList.toggle('hide',toque);
-    this.audio.noMenu=false;this.audio.volumes();this.aplicaMelhorias();
+    this.audio.noMenu=false;this.audio.volumes();this.aplicaMelhorias();this.aplicaVisual();this.prog.novasMissoes();this.ajudante.reset();
     if(this.tutorial.ativo())this.tutorial.iniciar();else{this.cli.proximo=6;if(this.dados.minuto>=1080)this.fimDoDia();}
     this.salvar();
   }
@@ -1298,18 +1451,19 @@ class GameManager{
   }
   continuar(){this.pausado=false;$('pausa').classList.add('hide');}
   fimDoDia(){
-    const d=this.dados,s=d.stats,aluguel=60,energia=25,desp=aluguel+energia+s.pecas,lucro=s.fat-desp;
+    const d=this.dados,s=d.stats,aluguel=60,energia=25,desp=aluguel+energia+s.pecas+(d.ajudante?SALARIO_AJUDANTE:0),lucro=s.fat-desp;
     const media=s.notas.length?s.notas.reduce((a,b)=>a+b,0)/s.notas.length:0;
     if(s.notas.length>=3&&s.notas.every(n=>n>=4)&&!s.perdidos)this.conq.ganhar('diap');
     this.serv.cancelar();this.cli.limpar();this.esperando=false;
-    d.dinheiro-=aluguel+energia;
+    const salario=d.ajudante?SALARIO_AJUDANTE:0;d.dinheiro-=aluguel+energia+salario;this.ajudante.reset();
     const resumo=!s.notas.length?'Dia parado. Amanhã melhora!':media>=4.3?'Dia excelente, patrão!':media>=3?'Dia honesto. Dá pra caprichar mais.':'Dia complicado. Atenção aos detalhes.';
     const html=`<p>${resumo}</p><div class="linha"><span>Faturamento</span><b>R$ ${s.fat}</b></div>
-      <div class="linha"><span>Despesas (aluguel ${aluguel}, energia ${energia}, peças ${s.pecas})</span><b>R$ ${desp}</b></div>
+      <div class="linha"><span>Despesas (aluguel ${aluguel}, energia ${energia}, peças ${s.pecas}${d.ajudante?', Juninho '+SALARIO_AJUDANTE:''})</span><b>R$ ${desp}</b></div>
       <div class="linha"><span>Lucro do dia</span><b style="color:${lucro>=0?'#4ade80':'#f87171'}">R$ ${lucro}</b></div>
       <div class="linha"><span>Avaliação média</span><b>${media?media.toFixed(1)+' ★':'—'}</b></div>
       <div class="linha"><span>Clientes perdidos</span><b>${s.perdidos}</b></div>
       <div class="linha"><span>Reputação</span><b>${Math.round(d.rep)}/100</b></div>
+      <div class="linha"><span>Missões cumpridas</span><b>${d.missoes.filter(m=>m.feita).length}/3</b></div>
       <p><b>Serviços (${s.servicos.length})</b><br>${s.servicos.join('<br>')||'Nenhum'}</p>`;
     d.dia++;d.minuto=480;d.stats=SaveManager.stats();this.arrumadas=new Set();this.salvar();
     this.ui.dono=null;this.ui.descartar();this.ui.modal(`Fim do expediente — Dia ${d.dia-1}`,html,[{t:'Próximo dia ▶',f:()=>{this.player.reset();this.cli.proximo=8;}},{t:'Menu',c:'sec',f:()=>this.menu()}],false,()=>{this.player.reset();this.cli.proximo=8;});
@@ -1329,7 +1483,7 @@ class GameManager{
     d.minuto=Math.min(1080,d.minuto+dtJogo);
     this.player.update(dt,!this.ui.aberto);
     this.cli.update(this.ui.aberto&&this.serv.atual?dt:dt*(this.esperando?3:1),this.ui.aberto?dtJogo*.5:dtJogo);
-    this.tutorial.update();
+    this.tutorial.update();this.ajudante.update(dt);this.prog.novasMissoes();
     if(d.minuto>=1080&&!this.serv.atual&&!this.ui.aberto&&!this.cli.lista.length)this.fimDoDia();
     else if(d.minuto>=1080&&!this.serv.atual&&!this.ui.aberto)this.cli.lista.forEach(c=>c.estado==='esperando'&&this.cli.despedir(c));
     // loja vazia
@@ -1357,7 +1511,7 @@ class GameManager{
   }
   hud(vazia){
     const d=this.dados,h=d.minuto/60|0,m=d.minuto%60|0,s=this.serv.atual;
-    const topo=`<b>🕗 ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}</b> · Dia ${d.dia}<br>Hoje: <b>R$ ${d.stats.fat}</b> · Caixa R$ ${d.dinheiro}<br>Reputação ${'★'.repeat(Math.max(1,Math.round(d.rep/20)))} ${Math.round(d.rep)}<br>⚡ Energia ${Math.round(this.player.energia)}%`;
+    const topo=`<b>🕗 ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}</b> · Dia ${d.dia}<br>Hoje: <b>R$ ${d.stats.fat}</b> · Caixa R$ ${d.dinheiro}<br>Reputação ${'★'.repeat(Math.max(1,Math.round(d.rep/20)))} ${Math.round(d.rep)}<br>⚡ Energia ${Math.round(this.player.energia)}%<br>Nv ${d.nivel} · ${d.xp}/${xpDoNivel(d.nivel)} XP${d.combo>1?' · 🔥x'+d.combo:''}`;
     let obj,prog=0;
     const esperando=this.cli.lista.find(c=>c.estado==='esperando');
     if(this.tutorial.ativo()){const i=this.tutorial.i;obj=`<b>Tutorial ${i+1}/7</b> — ${TUTO[i]}`;if(s)obj+=`<br>${this.serv.passo()?.texto||''}`;prog=i/7;}
@@ -1401,7 +1555,7 @@ class GameManager{
   }
 }
 
-try{const jogo=new GameManager();if(location.hash==='#teste')window.__jogo={jogo,EST};}
+try{const jogo=new GameManager();if(location.hash==='#teste')window.__jogo={jogo,EST,VEICULOS};}
 catch(e){console.error(e);document.body.innerHTML='<p style="padding:30px">Não foi possível iniciar o 3D neste aparelho: '+e.message+'</p>';}
 })();
 </script>
