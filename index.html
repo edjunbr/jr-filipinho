@@ -227,7 +227,7 @@ class SaveManager{
     estoque:{...Object.fromEntries(Object.entries(PRODUTOS).map(([k,p])=>[k,p.ini])),pb_popular:2,pb_sedan:1,pb_suv:0,pb_sensor:0,pb_camera:0},
     cont:{semvaz:0,fusivel:0},ferramentasSeparadas:false,nivel:1,xp:0,combo:0,missoes:[],missoesDia:0,ajudante:false,ajudanteFeitos:0,camisa:0,fachada:0,letreiro:'JR FILIPINHO',stats:SaveManager.stats(),recorrentes:[]};}
   static stats(){return{fat:0,pecas:0,servicos:[],notas:[],perdidos:0};}
-  static cfgPadrao(){return{musica:.5,efeitos:.7,voz:.8,qualidade:'auto',sens:1,vibra:true};}
+  static cfgPadrao(){return{musica:.5,efeitos:.7,voz:.8,vozTom:.5,vozNome:'',qualidade:'auto',sens:1,vibra:true};}
   // valida cada campo: dados corrompidos voltam ao padrão sem derrubar o jogo
   static valida(base,d){
     if(!d||typeof d!=='object')return base;
@@ -247,7 +247,7 @@ class SaveManager{
 
 /* ============ AudioManager (tudo gerado com Web Audio) ============ */
 class AudioManager{
-  constructor(cfg){this.cfg=cfg;this.ctx=null;this.passo=0;this.noMenu=true;}
+  constructor(cfg){this.cfg=cfg;this.ctx=null;this.passo=0;this.noMenu=true;this.filaVoz=[];this.falando=false;this.idVoz=0;}
   iniciar(){
     if(this.ctx){if(this.ctx.state==='suspended')this.ctx.resume();return;}
     const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
@@ -285,15 +285,35 @@ class AudioManager{
   falar(txt,tom=.9){
     if(!this.cfg.voz)return;
     const limpo=txt.replace(/[^\p{L}\p{N}\s.,!?:;$'-]/gu,'').trim();if(!limpo)return;
-    const s=window.speechSynthesis;if(!s||!window.SpeechSynthesisUtterance){this.blabla(limpo,tom);return;}
-    try{
-      const vozes=s.getVoices(),v=vozes.find(v=>/pt[-_]BR/i.test(v.lang))||vozes.find(v=>/^pt/i.test(v.lang));
-      const u=new SpeechSynthesisUtterance(limpo);if(v)u.voice=v;u.lang=v?v.lang:'pt-BR';u.volume=this.cfg.voz;u.pitch=tom;u.rate=.95;
-      let tocou=false;u.onstart=()=>tocou=true;
-      if(s.pending)s.cancel();s.resume();s.speak(u);
-      setTimeout(()=>{if(!tocou&&!s.speaking&&!s.pending)this.blabla(limpo,tom);},1500);
-    }catch(e){this.blabla(limpo,tom);}
+    // uma fala de cada vez, para ninguém cortar o outro
+    this.filaVoz.push({limpo,tom});if(this.filaVoz.length>3)this.filaVoz.shift();this.proximaFala();
   }
+  vozes(){try{return window.speechSynthesis.getVoices().filter(v=>/^pt/i.test(v.lang));}catch(e){return[];}}
+  // escolhe voz de homem ou de mulher pelo nome, quando o aparelho tem mais de uma
+  escolheVoz(mulher){
+    const vs=this.vozes(),br=vs.filter(v=>/pt[-_]BR/i.test(v.lang)),l=br.length?br:vs;
+    const homem=/daniel|ant[oô]nio|felipe|ricardo|donato|f[aá]bio|humberto|j[uú]lio|nicolau|val[eé]rio|\bmale\b|masculin/i;
+    const fem=/luciana|francisca|maria|thalita|let[ií]cia|raquel|joana|female|feminin/i;
+    const meu=!mulher&&vs.find(v=>v.name===this.cfg.vozNome);
+    return meu||l.find(v=>(mulher?fem:homem).test(v.name))||l[0];
+  }
+  proximaFala(){
+    if(this.falando||!this.filaVoz.length)return;
+    const{limpo,tom}=this.filaVoz.shift(),s=window.speechSynthesis;
+    if(!s||!window.SpeechSynthesisUtterance){this.blabla(limpo,tom);this.proximaFala();return;}
+    const id=++this.idVoz;let tocou=false,relogio;
+    const fim=()=>{if(id!==this.idVoz)return;clearTimeout(relogio);this.falando=false;this.proximaFala();};
+    try{
+      const mulher=tom>=1.2,v=this.escolheVoz(mulher),u=new SpeechSynthesisUtterance(limpo);
+      if(v)u.voice=v;u.lang=v?v.lang:'pt-BR';u.volume=this.cfg.voz;u.rate=.98;
+      // homens: tom grave, ajustável nas configurações
+      u.pitch=mulher?1.2:clamp(this.cfg.vozTom*(tom<.8?1.2:tom>1?1.45:1),.1,2);
+      u.onstart=()=>tocou=true;u.onend=u.onerror=fim;
+      this.falando=true;s.resume();s.speak(u);
+      relogio=setTimeout(()=>{if(id!==this.idVoz)return;if(!tocou&&!s.speaking){s.cancel();this.blabla(limpo,tom);}fim();},2500+limpo.length*90);
+    }catch(e){this.blabla(limpo,tom);fim();}
+  }
+  calar(){this.filaVoz=[];this.idVoz++;this.falando=false;try{window.speechSynthesis.cancel();}catch(e){}}
   // alguns celulares só liberam a voz depois de um toque na tela
   destravarVoz(){
     if(this.vozLivre)return;this.vozLivre=true;
@@ -928,7 +948,7 @@ class CustomerManager{
       }
       if(c.estado==='chegando'&&!c.rota.length&&!c.rotaCarro?.length){
         c.estado='esperando';g.audio.sfx('cliente');g.dialogo.falar(c.fem?'mulher':'homem',true);
-        g.ui.aviso(`🔔 ${c.nome} chegou (${PERFIS[c.perfil].rotulo})`,'#1d4ed8');
+        g.ui.aviso(`🔔 ${c.nome} chegou (${PERFIS[c.perfil].rotulo})`,'#1d4ed8');g.ui.balao(c.h.root,c.fala,5);
         if(c.servico==='parabrisa')setTimeout(()=>g.modo==='jogo'&&g.dialogo.falar('parabrisa',true),2600);
       }
       if(c.estado==='esperando'){
@@ -1435,7 +1455,7 @@ class GameManager{
 
   /* ---- menus ---- */
   menu(){
-    this.modo='menu';this.pausado=false;this.esperando=false;this.ui.fechar();this.ui.descartar();this.ui.dono=null;this.ui.limpaBaloes();this.serv.cancelar();this.cli.limpar();this.ajudante.reset();
+    this.modo='menu';this.pausado=false;this.esperando=false;this.audio?.calar();this.ui.fechar();this.ui.descartar();this.ui.dono=null;this.ui.limpaBaloes();this.serv.cancelar();this.cli.limpar();this.ajudante.reset();
     $('menu').classList.remove('hide');$('hud').classList.add('hide');$('toque').classList.add('hide');$('pausa').classList.add('hide');
     this.carroMenu.visible=true;this.player.reset();this.player.pos.set(-3.1,0,2.75);this.player.h.root.rotation.y=.35;
     this.audio.noMenu=true;this.audio.volumes();this.seta.visible=this.anel.visible=false;
@@ -1457,16 +1477,19 @@ class GameManager{
     1. Chegou cliente: chegue perto e <b>atenda</b>.<br>2. Descubra o serviço e passe o orçamento.<br>3. Siga a <b>seta amarela</b> e faça cada etapa.<br>4. Qualidade, preço e tempo de espera definem as estrelas.<br>5. No computador do balcão, compre estoque e melhorias.<br>6. O expediente vai das 08h às 18h. Loja vazia? Use ⏩ Esperar, limpe, organize ou tome um café.</p>`,[{t:'Entendi'}]);}
   configuracoes(voltar){
     const r=(k,n,min,max)=>`<div class="linha"><span>${n}</span><input type="range" data-k="${k}" min="${min}" max="${max}" step="0.05" value="${this.cfg[k]}"></div>`;
-    this.ui.dono=null;const corpo=this.ui.modal('⚙ Configurações',r('musica','Música',0,1)+r('efeitos','Efeitos',0,1)+r('voz','Vozes',0,1)+r('sens','Sensibilidade da câmera',.3,2.5)+
+    this.ui.dono=null;const corpo=this.ui.modal('⚙ Configurações',r('musica','Música',0,1)+r('efeitos','Efeitos',0,1)+r('voz','Vozes',0,1)+r('vozTom','Voz dos homens (esquerda = mais grossa)',.1,1.2)+
+      `<div class="linha"><span>Voz do Filipinho</span><select data-k="vozNome" style="max-width:170px"><option value="">automática</option>${this.audio.vozes().map(v=>`<option value="${v.name.replace(/"/g,'')}" ${v.name===this.cfg.vozNome?'selected':''}>${v.name.replace(/</g,'')}</option>`).join('')}</select></div>
+      <div class="linha"><span>Ouvir como ficou</span><button type="button" id="testaVoz">▶ Testar voz</button></div>`+r('sens','Sensibilidade da câmera',.3,2.5)+
       `<div class="linha"><span>Qualidade gráfica</span><select data-k="qualidade">${['auto','alta','media','baixa'].map(q=>`<option ${q===this.cfg.qualidade?'selected':''}>${q}</option>`).join('')}</select></div>
        <div class="linha"><span>Vibração</span><input type="checkbox" data-k="vibra" ${this.cfg.vibra?'checked':''}></div>`,
       [{t:'Voltar',f:()=>{this.salvar();voltar?.();}},{t:'Redefinir',c:'sec',f:()=>{Object.assign(this.cfg,SaveManager.cfgPadrao());this.audio.volumes();this.qualidade();this.salvar();this.configuracoes(voltar);}},
        {t:'Apagar progresso',c:'perigo',f:()=>this.ui.confirmar('Apagar TODO o progresso? Não dá para desfazer.',()=>{this.dados=SaveManager.novo();this.salvar();this.ui.aviso('Progresso apagado.','#b91c1c');if(this.modo==='jogo')this.menu();},()=>this.configuracoes(voltar))}],false,()=>{this.salvar();voltar?.();});
+    corpo.querySelector('#testaVoz').onclick=()=>{this.audio.calar();this.audio.falar('Uai, sô, essa é a minha voz!');};
     corpo.querySelectorAll('[data-k]').forEach(e=>e.oninput=()=>{const k=e.dataset.k;this.cfg[k]=e.type==='checkbox'?e.checked:e.type==='range'?+e.value:e.value;this.audio.volumes();if(k==='qualidade'){this.nivelAuto=0;this.qualidade();}this.salvar();});
   }
   pausar(){
     if(this.modo!=='jogo')return;this.pausado=true;this.teclas={};const el=$('pausa');el.classList.remove('hide');
-    el.innerHTML='<div class="janela"><h2>⏸ Jogo pausado</h2><div class="bts col"></div></div>';try{speechSynthesis.cancel();}catch(e){}
+    el.innerHTML='<div class="janela"><h2>⏸ Jogo pausado</h2><div class="bts col"></div></div>';this.audio.calar();
     const add=(t,c,f)=>{const b=document.createElement('button');b.textContent=t;b.className=c;b.onclick=()=>{this.audio.sfx('ui');f();};el.querySelector('.bts').appendChild(b);};
     add('CONTINUAR','',()=>this.continuar());
     add('CONFIGURAÇÕES','sec',()=>{
