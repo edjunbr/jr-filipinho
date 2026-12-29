@@ -379,6 +379,8 @@ function animar(h,estado,dt){
   const k=Math.min(1,dt*14),L=(o,p,v)=>o[p]+=(v-o[p])*k;
   for(let i=0;i<2;i++){L(h.br[i].rotation,'x',alvo.bx[i]);L(h.br[i].rotation,'z',alvo.bz[i]);L(h.an[i].rotation,'x',alvo.ax[i]);L(h.pe[i].rotation,'x',alvo.px[i]);L(h.jo[i].rotation,'x',alvo.jx[i]);}
   L(h.tronco.rotation,'x',alvo.tx);L(h.cabeca.rotation,'x',alvo.cx);L(h.cabeca.rotation,'y',alvo.cy);h.corpo.position.y=alvo.y;
+  const copo=h.itens.cafe;
+  if(copo.visible){copo.rotation.x=-(h.tronco.rotation.x+h.br[1].rotation.x+h.an[1].rotation.x);copo.rotation.z=-h.br[1].rotation.z;}
   h.boca.scale.y=estado==='falar'?1+Math.abs(Math.sin(f*7))*2.5:1;
 }
 
@@ -898,7 +900,7 @@ class CustomerManager{
         const r=this.anda(c.carro,c.rotaCarro,6,dt);
         if(Array.isArray(r)){const sinal=c.estado==='saindo'&&c.rotaCarro.length===3?-1:1; /* ré só até sair da vaga */ const alvo=Math.atan2(-r[0]*sinal,-r[1]*sinal);let a=alvo-c.carro.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));c.carro.rotation.y+=a*Math.min(1,dt*6);
           c.carro.userData.rodas.forEach(w=>w.rotation.x+=dt*12);}
-        else if(c.estado==='chegando'){c.carro.rotation.y=0;c.h.root.visible=true;c.h.root.position.set(2.7,0,1.4);c.rota=[V(2,3.6)];}
+        else if(c.estado==='chegando'&&!c.rotaCarro.length){c.carro.rotation.y=0;c.h.root.visible=true;c.h.root.position.set(2.7,0,1.4);c.rota=[V(2,3.6)];}
       }
       if(c.h.root.visible&&c.rota.length){
         const r=this.anda(c.h.root,c.rota,1.7,dt);
