@@ -137,6 +137,7 @@ button.sec.feito{background:#16a34a!important}
 @keyframes brilha{50%{text-shadow:0 5px 0 #a82b1e,0 0 28px #ffb020cc}}
 #menu #mJogar{font-size:21px;min-height:62px;flex-basis:100%;border:2px solid #fff9}
 @media(max-width:600px){#obj{top:104px}#extras{top:190px}}
+#bCelular{position:relative}#bolha{position:absolute;right:-4px;top:-4px;min-width:20px;height:20px;border-radius:10px;background:#dc2626;font:800 12px/20px system-ui;font-style:normal}
 </style>
 </head>
 <body>
@@ -148,7 +149,7 @@ button.sec.feito{background:#16a34a!important}
   <div id="extras">
     <button id="bReabrir" class="sec">📋 Reabrir atendimento</button>
     <button class="sec redondo" id="bEsperar"><b>⏩</b><small>Esperar</small></button>
-    <button class="sec redondo" id="bCelular"><b>📱</b><small>Celular</small></button>
+    <button class="sec redondo" id="bCelular"><b>📱</b><small>Celular</small><em id="bolha" class="hide"></em></button>
     <button class="sec redondo" id="bMissoes"><b>📋</b><small>Missões</small></button>
     <button class="sec hide" id="bPular">Pular tutorial</button>
   </div>
@@ -175,7 +176,7 @@ button.sec.feito{background:#16a34a!important}
 if(typeof THREE==='undefined'){document.body.innerHTML='<p style="padding:30px">Não consegui carregar o Three.js. Confira a internet e recarregue a página.</p>';return;}
 
 /* ============ DADOS EDITÁVEIS (preços, veículos, produtos, falas...) ============ */
-const PERSONAGEM={nome:'JR FILIPINHO',pele:0x5b3826,camisa:0x1f4fa3,calca:0x252b36,sapato:0x17120f,cabelo:0x120d0a};
+const PERSONAGEM={nome:'JR FILIPINHO',pele:0x7a4a31,camisa:0xf4f4f4,calca:0xc4a47a,sapato:0xfafafa,cabelo:0x14100e};
 
 // Para adicionar um veículo: copie uma linha e mude os valores.
 const VEICULOS={
@@ -259,9 +260,9 @@ class SaveManager{
   static CHAVE='jrfilipinho_v1';
   static novo(){return{dinheiro:200,rep:50,dia:1,minuto:480,tutorial:false,jogou:false,melhorias:{},conq:{},
     estoque:{...Object.fromEntries(Object.entries(PRODUTOS).map(([k,p])=>[k,p.ini])),pb_popular:2,pb_sedan:1,pb_suv:0,pb_sensor:0,pb_camera:0},
-    cont:{semvaz:0,fusivel:0},deco:[],piso:0,parede:0,balcao:0,ferramentasSeparadas:false,nivel:1,xp:0,combo:0,missoes:[],missoesDia:0,ajudante:false,ajudanteFeitos:0,camisa:0,fachada:0,letreiro:'JR FILIPINHO',stats:SaveManager.stats(),recorrentes:[]};}
+    cont:{semvaz:0,fusivel:0},entregas:[],deco:[],piso:0,parede:0,balcao:0,ferramentasSeparadas:false,nivel:1,xp:0,combo:0,missoes:[],missoesDia:0,ajudante:false,ajudanteFeitos:0,camisa:0,fachada:0,letreiro:'JR FILIPINHO',stats:SaveManager.stats(),recorrentes:[]};}
   static stats(){return{fat:0,pecas:0,servicos:[],notas:[],perdidos:0};}
-  static cfgPadrao(){return{musica:.5,efeitos:.7,voz:.8,vozTom:.5,vozNome:'',qualidade:'auto',sens:1,vibra:true};}
+  static cfgPadrao(){return{radio:0,musica:.5,efeitos:.7,voz:.8,vozTom:.5,vozNome:'',qualidade:'auto',sens:1,vibra:true};}
   // valida cada campo: dados corrompidos voltam ao padrão sem derrubar o jogo
   static valida(base,d){
     if(!d||typeof d!=='object')return base;
@@ -303,9 +304,9 @@ class AudioManager{
   }
   musica(){
     if(!this.ctx||this.ctx.state!=='running'||!this.cfg.musica||document.hidden)return;
-    const i=this.passo++,acordes=[[262,330,392],[220,262,330],[175,220,262],[196,247,294]],a=acordes[(i>>3)%4];
+    const r=RADIOS[this.cfg.radio%RADIOS.length]||RADIOS[0],i=this.passo++,a=r.notas[(i>>3)%4];
     if(i%4===0)this.tom(a[0]/2,.9,'triangle',.5,0,this.gm);
-    this.tom(a[[0,2,1,2,0,1,2,1][i%8]]*2,.28,'sine',.22,0,this.gm);
+    this.tom(a[r.passo[i%8]]*2,.28,r.onda,.22,0,this.gm);
   }
   sfx(n){
     const T=(...a)=>this.tom(...a);
@@ -407,9 +408,12 @@ function criarPessoa(o){
   const quadril=new THREE.Group();quadril.position.y=.92;corpo.add(quadril);
   caixa(.4,.18,.24,cal,0,0,0,quadril);
   const tronco=new THREE.Group();quadril.add(tronco);
-  cil(.25,.2,.6,cam,0,.38,0,tronco).scale.z=.62;
+  const peito=cil(.25,.2,.6,o.nome?new THREE.MeshStandardMaterial({color:o.camisa,roughness:.7,map:textura(512,256,(c,w,h)=>{
+    c.fillStyle='#fff';c.fillRect(0,0,w,h);c.strokeStyle='#141416';c.lineWidth=58;
+    for(const desloca of[0,w]){c.beginPath();c.moveTo(desloca+62,-10);c.lineTo(desloca-62,h+10);c.stroke();}
+    c.beginPath();c.moveTo(w*.4,-10);c.lineTo(w*.6,h+10);c.stroke();})}):cam,0,.38,0,tronco);peito.scale.z=.62;
   if(o.nome){
-    placa(o.nome,.34,.08,'#ffffff','#b3261e',0,.5,.165,tronco);
+    placa('JR',.08,.08,'#c8202a','#ffffff',.085,.52,.156,tronco);
     placa('JR VIDROS',.3,.12,'#ffc21a','#18202c',0,.42,-.165,tronco,Math.PI);
   }
   const cabeca=new THREE.Group();cabeca.position.y=.83;tronco.add(cabeca);
@@ -429,8 +433,17 @@ function criarPessoa(o){
   else if(estilo===2){const c=pick([0xd9372c,0x1f4fa3,0x17181c,0x15803d]);esfera(.182,c,0,.11,-.01,cabeca).scale.set(1,.62,1);caixa(.2,.02,.13,c,0,.15,.19,cabeca);}
   else if(estilo===3&&!o.fem)esfera(.205,o.cabelo,0,.11,-.05,cabeca).scale.set(1.05,.9,.95);
   // gola, cinto e solado
-  const gola=cil(.085,.11,.05,0xf4f4f4,0,.67,0,tronco);gola.scale.z=.75;
+  const gola=cil(.085,.11,.05,o.nome?0x141416:0xf4f4f4,0,.67,0,tronco);gola.scale.z=.75;
   cil(.205,.205,.07,0x1b1410,0,.09,0,tronco).scale.z=.65;caixa(.07,.055,.02,mat(0xd9b13b,{metalness:.8,roughness:.3}),0,.09,.135,tronco);
+  if(o.nome){
+    const barba=malha(new THREE.SphereGeometry(.177,18,8,0,Math.PI,Math.PI*.63,Math.PI*.37),mat(o.cabelo,{roughness:.95}),0,.03,0,cabeca);barba.scale.set(.97,1.1,.97);
+    caixa(.11,.022,.025,o.cabelo,0,-.033,.17,cabeca);
+    boca.position.z=.172;caixa(.064,.011,.008,0xfafafa,0,.003,.011,boca);caixa(.06,.0025,.003,mat(0x8b96a3,{metalness:.8,roughness:.3}),0,.003,.0165,boca);
+    const aro=mat(0x0b0b0d,{roughness:.3}),lente=mat(0x2b3442,{metalness:.7,roughness:.15});
+    for(const s of[-1,1]){const oc=new THREE.Group();oc.position.set(s*.065,.215,.105);oc.rotation.x=-.45;cabeca.add(oc);
+      caixa(.105,.052,.014,aro,0,0,0,oc);caixa(.087,.036,.006,lente,0,0,.009,oc);caixa(.012,.012,.17,aro,s*.11,.2,.02,cabeca);}
+    caixa(.03,.01,.012,aro,0,.222,.108,cabeca);
+  }
   function membro(pai,x,y,l1,l2,r,m1,m2){
     const a=new THREE.Group();a.position.set(x,y,0);pai.add(a);
     cil(r,r*.85,l1,m1,0,-l1/2,0,a);
@@ -442,8 +455,14 @@ function criarPessoa(o){
   for(const s of[-1,1]){
     const[a,b]=membro(tronco,s*.3,.62,.3,.28,.07,cam,pele);br.push(a);an.push(b);
     maos.push(esfera(.062,pele,0,-.31,0,b));
-    const[c,d]=membro(quadril,s*.11,-.04,.43,.41,.095,cal,cal);pe.push(c);jo.push(d);
-    caixa(.14,.09,.27,o.sapato,0,-.42,.05,d);caixa(.15,.025,.285,0xe8e8e8,0,-.466,.05,d);
+    const[c,d]=membro(quadril,s*.11,-.04,.43,.41,o.nome?.088:.095,cal,o.nome?pele:cal);pe.push(c);jo.push(d);
+    if(o.nome){
+      cil(.102,.094,.3,cal,0,-.28,0,c);caixa(.035,.11,.11,0xb09065,s*.098,-.3,0,c);
+      cil(.064,.06,.09,0xeeeeee,0,-.34,0,d);
+      cil(.079,.079,.045,0x17181c,0,-.27,0,a);
+      if(s>0)cil(.06,.06,.022,0x17181c,0,-.245,0,b);
+    }
+    caixa(.14,.09,.27,o.sapato,0,-.42,.05,d);caixa(.15,.025,.285,o.nome?0x17181c:0xe8e8e8,0,-.466,.05,d);
     esfera(.028,pele,-s*.045,-.29,.035,b);
   }
   // objetos que ficam na mão
@@ -456,7 +475,7 @@ function criarPessoa(o){
   caixa(1.3,.62,.025,mat(0x9fd8ee,{transparent:true,opacity:.5,metalness:.5,roughness:.1}),0,0,0,vidro);
   for(const s of[-1,1]){cil(.09,.11,.05,0x161616,s*.4,0,-.04,vidro).rotation.x=Math.PI/2;caixa(.16,.035,.04,0xd9372c,s*.4,0,-.09,vidro);}
   sombraContato(.85,.85,0,0,root);
-  return{root,corpo,tronco,cabeca,olhos,boca,br,an,pe,jo,itens,vidro,fase:Math.random()*9};
+  return{root,corpo,tronco,peito,cabeca,olhos,boca,br,an,pe,jo,itens,vidro,fase:Math.random()*9};
 }
 // estados: parado, andar, correr, pegar, segurar, carregar, falar, trabalhar, cocar, celular, cafe, comemorar, cansado
 function animar(h,estado,dt){
@@ -974,7 +993,7 @@ const g_nivel=(d,k)=>d.nivel>=(SERVICOS[k].nivel||1);
 const VAGAS_BALCAO=[[-4.5,3.2],[-2.7,3.9]];
 class CustomerManager{
   constructor(g){this.g=g;this.lista=[];this.proximo=8;}
-  limpar(){this.lista.forEach(c=>{this.g.scene.remove(c.h.root);if(c.carro)this.g.remover(c.carro);});this.lista=[];this.proximo=8;}
+  limpar(){this.lista.forEach(c=>{this.g.scene.remove(c.h.root);if(c.carro)this.g.remover(c.carro);});this.lista=[];this.proximo=8;this.g.celular?.limpar();}
   baiaLivre(){return!this.lista.some(c=>c.carro);}
   criar(op={}){
     if(this.lista.length>=2)return null;
@@ -989,11 +1008,11 @@ class CustomerManager{
     if(esp){servico=pick(esp.servicos.filter(k=>g_nivel(d,k)));}
     const fem=esp?esp.fem:rec?!!rec.fem:op.fem??Math.random()<.45;
     const usados=this.lista.map(c=>c.nome);
-    const nome=esp?.nome||rec?.nome||pick((fem?NOMES_F:NOMES_M).filter(n=>!usados.includes(n)));
+    const nome=op.nome||esp?.nome||rec?.nome||pick((fem?NOMES_F:NOMES_M).filter(n=>!usados.includes(n)));
     let perfil=op.perfil||(rec?'retorno':pick(['tranquilo','apressado','conversador','negociador','exigente']));
     if(rec?.troca){servico='venda';perfil='retorno';}
     const veiculos=Object.keys(VEICULOS).filter(k=>!VEICULOS[k].req||d.melhorias[VEICULOS[k].req]);
-    const c={nome,fem,perfil,servico,veiculo:esp?.veiculo||op.veiculo||pick(veiculos),especial:!!esp,produto:rec?.troca||pick(Object.keys(PRODUTOS)),troca:!!rec?.troca,volta:!!rec&&!rec.troca,
+    const c={nome,fem,perfil,servico,veiculo:esp?.veiculo||op.veiculo||pick(veiculos),especial:!!esp,zap:!!op.zap,produto:rec?.troca||pick(Object.keys(PRODUTOS)),troca:!!rec?.troca,volta:!!rec&&!rec.troca,
       estado:'chegando',pac:PERFIS[perfil].pac,paciencia:PERFIS[perfil].pac,bonus:0,preco:0,rota:[],carro:null,tutorial:!!op.tutorial,quebrado:Math.random()<.5?0:1};
     c.h=criarPessoa({pele:pick([0xf0c4a0,0xc98d62,0x8d5a3a,0x5e3a24,0xe0a880]),camisa:pick([0xd9372c,0x2a9d5c,0xf2b705,0x7c3aed,0xe76f9b,0x0ea5b7,0xf1f1f1]),
       calca:pick([0x334b6b,0x222222,0x6b5b45]),sapato:pick([0x222222,0x8a5a2e,0xeeeeee]),cabelo:pick([0x1a100a,0x4a2c17,0xb8860b,0x777777,0x8a2f1a]),fem});
@@ -1069,7 +1088,7 @@ class CustomerManager{
     }
     // chegada aleatória e controlada
     if(g.dados.tutorial&&g.dados.minuto<1050){
-      this.proximo-=dtJogo;
+      this.proximo-=dtJogo*(g.celular.divulgaT>0?2.5:1);
       if(this.proximo<=0){
         if(this.lista.length<2){
           this.criar();
@@ -1109,7 +1128,7 @@ class ServiceManager{
   }
   orcamento(c){
     const g=this.g,base=this.precoBase(c),limite=PERFIS[c.perfil].margem+(g.dados.rep-50)/400;
-    const aceitar=v=>{c.preco=c.especial?Math.round(v*1.6):v;g.audio.sfx('ui');this.iniciar(c);};
+    const aceitar=v=>{c.preco=c.especial?Math.round(v*1.6):c.zap?Math.round(v*1.3):v;g.audio.sfx('ui');this.iniciar(c);};
     const propor=f=>{const v=Math.round(base*f);
       if(f<=limite||c.tutorial){c.bonus+=f<1?.06:0;aceitar(v);return;}
       if(c.perfil==='negociador'){const contra=Math.round(base*.9);g.ui.modal(c.nome,`<p>“R$ ${v}? Faz por <b>R$ ${contra}</b> que eu fecho!”</p>`,[{t:'Fechar por R$ '+contra,f:()=>aceitar(contra)},{t:'Não dá',c:'perigo',f:()=>this.recusou(c)}]);return;}
@@ -1327,7 +1346,7 @@ const ESPECIAIS=[
 ];
 const AJUDA={venda:1,lampada:2,fusivel:2,calha:3,lanterna:3,polimento:3}; // nível que o ajudante precisa
 const PRECO_AJUDANTE=1200,SALARIO_AJUDANTE=40;
-const CAMISAS=[['Azul',0x1f4fa3,1],['Vermelha',0xb3261e,1],['Verde',0x15803d,2],['Laranja',0xd97706,3],['Preta',0x17181c,5]];
+const CAMISAS=[['Branca com faixa',0xf4f4f4,1],['Vermelha',0xb3261e,1],['Verde',0x15803d,2],['Laranja',0xd97706,3],['Preta',0x17181c,5],['Azul',0x1f4fa3,1]];
 const FACHADAS=[['Vermelha','#b3261e',0x7a1b15,1],['Azul','#1d4ed8',0x142f7a,1],['Verde','#15803d',0x0d4a24,2],['Preta','#17181c',0x050505,3],['Roxa','#7c3aed',0x4c1d95,5]];
 
 class Progresso{
@@ -1392,7 +1411,7 @@ class Ajudante{
     if(this.alvo&&!g.cli.lista.includes(this.alvo)){this.alvo=null;this.rota=[V(-6.2,1.2)];}
     if(!this.alvo&&!g.ui.aberto){
       for(const c of g.cli.lista){
-        if(c.estado!=='esperando'||c.tutorial||c.especial||(AJUDA[c.servico]||9)>this.nivel())continue;
+        if(c.estado!=='esperando'||c.tutorial||c.especial||c.zap||(AJUDA[c.servico]||9)>this.nivel())continue;
         if(c.servico==='venda'&&!d.estoque[c.produto])continue;
         const t=(this.espera.get(c)||0)+dt;this.espera.set(c,t);
         if(t<12)continue;
@@ -1586,6 +1605,94 @@ class Decoracao{
   }
 }
 
+/* ============ Celular: zap, fornecedor, divulgação, rádio, resumo e dicas ============ */
+const RADIOS=[
+  {nome:'Modão',notas:[[262,330,392],[220,262,330],[175,220,262],[196,247,294]],onda:'sine',passo:[0,2,1,2,0,1,2,1]},
+  {nome:'Forró',notas:[[294,370,440],[247,294,370],[196,247,294],[220,277,330]],onda:'triangle',passo:[0,0,2,1,1,2,0,2]},
+  {nome:'Pagode',notas:[[330,415,494],[277,330,415],[370,440,554],[247,311,370]],onda:'triangle',passo:[2,0,1,0,2,2,1,0]}
+];
+class Celular{
+  constructor(g){this.g=g;this.limpar();}
+  limpar(){this.pedidos=[];this.proximo=35;this.divulgaT=0;this.bolha();}
+  bolha(){const b=$('bolha');b.textContent=this.pedidos.length;b.classList.toggle('hide',!this.pedidos.length);}
+  novoPedido(){
+    const g=this.g,servico=pick(Object.keys(SERVICOS).filter(k=>k!=='venda'&&g.prog.liberado(k))),fem=Math.random()<.5;
+    this.pedidos.push({servico,fem,nome:pick(fem?NOMES_F:NOMES_M),t:120});this.bolha();
+    g.audio.sfx('cliente');g.ui.aviso('📱 Chegou pedido no zap!','#15803d');
+  }
+  update(dt){
+    const g=this.g,d=g.dados;
+    for(const e of[...d.entregas]){e.t-=dt;if(e.t<=0){d.entregas.splice(d.entregas.indexOf(e),1);d.estoque[e.k]=(d.estoque[e.k]||0)+e.q;g.audio.sfx('porta');g.ui.aviso(`🛵 Entrega chegou: ${e.q}x ${g.inv.nome(e.k)}`);g.tarefaFeita();}}
+    if(this.divulgaT>0)this.divulgaT-=dt;
+    if(g.tutorial.ativo()||g.ui.aberto)return;
+    const antes=this.pedidos.length;this.pedidos=this.pedidos.filter(p=>(p.t-=dt)>0);if(antes!==this.pedidos.length)this.bolha();
+    this.proximo-=dt;if(this.proximo<=0){this.proximo=rnd(60,110);if(this.pedidos.length<3&&d.minuto<1000)this.novoPedido();}
+  }
+  aceitar(p){
+    const g=this.g;
+    if(g.cli.lista.length>=2||!g.cli.baiaLivre()){g.ui.aviso('A baia tá ocupada. Termine o atendimento primeiro.','#b45309');return false;}
+    g.cli.criar({servico:p.servico,nome:p.nome,fem:p.fem,zap:true,perfil:'tranquilo'});
+    this.pedidos.splice(this.pedidos.indexOf(p),1);this.bolha();g.ui.aviso(`🚗 ${p.nome} tá a caminho!`,'#1d4ed8');return true;
+  }
+  abrir(titulo,html,voltar=true){
+    const g=this.g;g.ui.dono=null;
+    return g.ui.modal(titulo,html,[voltar?{t:'⬅ Voltar',c:'sec',f:()=>this.tela()}:{t:'Fechar',c:'sec'}]);
+  }
+  cartao(lista,ico,html,rot,ativo,fn){
+    const l=document.createElement('div');l.className='linha';l.innerHTML=`<i class="ico">${ico}</i><span>${html}</span>`;
+    const b=document.createElement('button');b.textContent=rot;b.disabled=!ativo;if(!ativo)b.style.opacity=.4;b.onclick=()=>{this.g.audio.sfx('ui');fn();};l.appendChild(b);lista.appendChild(l);
+  }
+  tela(){
+    const corpo=this.abrir('📱 Celular do Filipinho','<div class="grade"></div>',false),l=corpo.firstElementChild;
+    const app=(ico,nome,desc,fn)=>this.cartao(l,ico,`<b>${nome}</b><br>${desc}`,'Abrir',true,fn);
+    app('💬','Zap',this.pedidos.length?`${this.pedidos.length} pedido(s) novo(s)`:'Sem pedido novo',()=>this.zap());
+    app('🚚','Fornecedor','Peça sem sair do lugar',()=>this.fornecedor());
+    app('📣','Divulgar','Chame mais clientes',()=>this.divulgar());
+    app('📻','Rádio',RADIOS[this.g.cfg.radio%RADIOS.length].nome,()=>this.radio());
+    app('📊','Meu dia','Ganhos e missões',()=>this.resumo());
+    app('💡','Dicas','O que fazer agora',()=>this.dicas());
+  }
+  zap(){
+    const l=this.abrir('💬 Zap da loja',this.pedidos.length?'<p>Pedido pelo zap paga <b>30% a mais</b>.</p><div class="grade"></div>':'<p>Nenhum orçamento no zap, sô. Daqui a pouco pinga um.</p><div class="grade"></div>').lastElementChild;
+    for(const p of this.pedidos){
+      this.cartao(l,'👤',`<b>${p.nome}</b><br>“${pick(SERVICOS[p.servico].falas)}”`,'Aceitar',true,()=>{if(this.aceitar(p))this.g.ui.fechar();});
+    }
+  }
+  fornecedor(){
+    const g=this.g,d=g.dados,l=this.abrir('🚚 Fornecedor',`<p>Caixa: <b>R$ ${d.dinheiro}</b> · entrega em 20 segundos, frete R$ 10</p><div class="grade"></div>`).lastElementChild;
+    for(const k in d.estoque){
+      const vindo=d.entregas.filter(e=>e.k===k).reduce((a,e)=>a+e.q,0),q=Math.min(3,g.inv.limite()-d.estoque[k]-vindo),custo=Math.max(0,q)*g.inv.custo(k)+10;
+      this.cartao(l,'📦',`<b>${g.inv.nome(k)}</b><br>Tem ${d.estoque[k]}${vindo?` · vindo ${vindo}`:''}`,q>0?`${q}x · R$ ${custo}`:'Cheio',q>0&&d.dinheiro>=custo,()=>{g.eco.gastar(custo,true);d.entregas.push({k,q,t:20});g.tarefaFeita();this.fornecedor();});
+    }
+  }
+  divulgar(){
+    const g=this.g,d=g.dados,ativo=this.divulgaT>0,pode=!ativo&&d.dinheiro>=80&&!g.tutorial.ativo();
+    const l=this.abrir('📣 Divulgar a loja','<div class="grade"></div>').lastElementChild;
+    this.cartao(l,'🚙',`<b>Carro de som</b><br>Clientes chegam mais depressa por um tempo`,ativo?'Rodando...':'R$ 80',pode,()=>{g.eco.gastar(80);this.divulgaT=90;g.cli.proximo=Math.min(g.cli.proximo,5);g.ui.fechar();g.ui.aviso('📣 Carro de som na rua!','#7c3aed');g.ui.balao(g.player.h.root,'Vem pro JR Filipinho, trem bão!');g.tarefaFeita();});
+  }
+  radio(){
+    const g=this.g,l=this.abrir('📻 Rádio da loja','<div class="grade"></div>').lastElementChild;
+    RADIOS.forEach((r,i)=>{const on=g.cfg.musica>0&&g.cfg.radio===i;this.cartao(l,'🎵',`<b>${r.nome}</b>`,on?'✓ Tocando':'Tocar',!on,()=>{g.cfg.radio=i;if(!g.cfg.musica)g.cfg.musica=.5;g.audio.volumes();g.salvar();this.radio();});});
+    this.cartao(l,'🔇','<b>Desligar</b>','Desligar',g.cfg.musica>0,()=>{g.cfg.musica=0;g.audio.volumes();g.salvar();this.radio();});
+  }
+  resumo(){
+    const d=this.g.dados,s=d.stats,media=s.notas.length?(s.notas.reduce((a,b)=>a+b,0)/s.notas.length).toFixed(1)+' ★':'—';
+    this.abrir('📊 Meu dia',[['Faturamento','R$ '+s.fat],['Peças gastas','R$ '+s.pecas],['Atendimentos',s.servicos.length],['Avaliação média',media],['Clientes perdidos',s.perdidos]].map(([a,b])=>`<div class="linha"><span>${a}</span><b>${b}</b></div>`).join('')+
+      d.missoes.map(m=>`<div class="linha"><span>${m.feita?'✅':'⬜'} ${MISSOES[m.id].txt}</span><b>${m.prog}/${MISSOES[m.id].meta}</b></div>`).join(''));
+  }
+  dicas(){
+    const g=this.g,d=g.dados,t=[];
+    if(g.tutorial.ativo())t.push('Siga a seta amarela para terminar o tutorial.');
+    const falta=Object.keys(d.estoque).filter(k=>d.estoque[k]===0&&!k.startsWith('pb_'));
+    if(falta.length)t.push('Acabou no estoque: '+falta.map(k=>g.inv.nome(k)).join(', ')+'. Peça no Fornecedor.');
+    if(g.cli.lista.some(c=>c.estado==='esperando'))t.push('Tem freguês esperando. Atenda antes que a paciência acabe.');
+    if(LIBERA[d.nivel+1])t.push(`No nível ${d.nivel+1} você libera: ${LIBERA[d.nivel+1]}.`);
+    if(!d.ajudante&&d.nivel>=3)t.push('Você já pode contratar o Juninho no computador.');
+    t.push('5 estrelas seguidas formam combo e pagam mais.');
+    this.abrir('💡 Dicas',t.map(x=>`<p style="text-align:left">• ${x}</p>`).join(''));
+  }
+}
+
 /* ============ GameManager ============ */
 class GameManager{
   constructor(){
@@ -1603,7 +1710,7 @@ class GameManager{
     this.cli=new CustomerManager(this);this.dialogo=new DialogueManager(this);this.serv=new ServiceManager(this);this.parabrisa=new WindshieldService(this);
     this.rapidos=new QuickServiceManager(this);this.mini=new MiniGames(this);this.eco=new EconomyManager(this);this.conq=new AchievementManager(this);
     this.inv=new InventoryManager(this);this.tutorial=new TutorialManager(this);
-    this.decoracao=new Decoracao(this);this.vida=new Vida(this);this.prog=new Progresso(this);this.ajudante=new Ajudante(this);
+    this.celular=new Celular(this);this.decoracao=new Decoracao(this);this.vida=new Vida(this);this.prog=new Progresso(this);this.ajudante=new Ajudante(this);
     this.criaEfeitos();this.entradas();this.qualidade();this.aplicaMelhorias();this.aplicaVisual();this.menu();
     this.relogio=performance.now();this.fpsT=0;this.fpsN=0;this.nivelAuto=0;this.vaziaT=0;this.ambT=3;this.ruaT=5;this.autoSaveT=0;this.contextoPerdido=false;
     requestAnimationFrame(t=>this.loop(t));
@@ -1649,7 +1756,7 @@ class GameManager{
   aplicaVisual(){
     const d=this.dados,camisa=CAMISAS[d.camisa%CAMISAS.length][1],[,cor,borda]=FACHADAS[d.fachada%FACHADAS.length];
     if(!this.matCamisa){const antigo=mat(PERSONAGEM.camisa);this.matCamisa=antigo.clone();this.player.h.root.traverse(o=>{if(o.material===antigo)o.material=this.matCamisa;});}
-    this.matCamisa.color.set(camisa);
+    this.matCamisa.color.set(camisa);this.player.h.peito.material.color.set(camisa);
     const w=this.world;w.fundoLetreiro.material=mat(borda);
     w.grupo.remove(w.letreiro);w.letreiro.geometry.dispose();w.letreiro.material.map?.dispose();w.letreiro.material.dispose();
     w.letreiro=placa(d.letreiro,8,1.15,cor,'#ffd23f',-1,3.95,7.14,w.grupo);
@@ -1699,7 +1806,7 @@ class GameManager{
     $('bReabrir').onclick=()=>this.ui.reabrir();
     $('bPular').onclick=()=>this.ui.confirmar('Pular o tutorial?',()=>this.tutorial.pular());
     $('bEsperar').onclick=()=>{this.esperando=!this.esperando;};
-    $('bCelular').onclick=()=>{if(this.ui.aberto||this.pausado)return;this.player.gesticular('celular',4,'celular');this.ui.balao(this.player.h.root,pick(['Só uma olhadinha, uai...','O grupo da família tá um trem.','Nenhum orçamento no zap, sô.']));};
+    $('bCelular').onclick=()=>{if(this.ui.aberto||this.pausado)return;this.player.gesticular('celular',4,'celular');this.celular.tela();};
     $('mJogar').onclick=()=>this.telaJogar();$('mConq').onclick=()=>this.conq.tela();$('mConf').onclick=()=>this.configuracoes();$('mComo').onclick=()=>this.comoJogar();
   }
 
@@ -1809,7 +1916,7 @@ class GameManager{
     d.minuto=Math.min(1080,d.minuto+dtJogo);
     this.player.update(dt,!this.ui.aberto);
     this.cli.update(this.ui.aberto&&this.serv.atual?dt:dt*(this.esperando?3:1),this.ui.aberto?dtJogo*.5:dtJogo);
-    this.tutorial.update();this.ajudante.update(dt);this.prog.novasMissoes();
+    this.tutorial.update();this.celular.update(dt);this.ajudante.update(dt);this.prog.novasMissoes();
     if(d.minuto>=1080&&!this.serv.atual&&!this.ui.aberto&&!this.cli.lista.length)this.fimDoDia();
     else if(d.minuto>=1080&&!this.serv.atual&&!this.ui.aberto)this.cli.lista.forEach(c=>c.estado==='esperando'&&this.cli.despedir(c));
     // loja vazia
