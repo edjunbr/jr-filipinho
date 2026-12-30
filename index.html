@@ -58,6 +58,13 @@ input[type=range]{width:170px}
 select{padding:6px;border-radius:8px}
 #mini canvas{margin:8px auto;background:#0d1420;border-radius:14px;max-width:100%}
 #salvo{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:41;background:#111a29e6;padding:4px 10px;border-radius:9px;font-size:12px;pointer-events:none;white-space:nowrap}
+.janela:has(.grade){width:min(780px,100%)}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.grade>h2,.grade>.larga{grid-column:1/-1}
+.grade>h2{margin:10px 0 0;font-size:16px;text-align:left;border-bottom:2px solid #ffc21a55;padding-bottom:4px}
+.grade>.linha:not(.larga){flex-direction:column;justify-content:flex-start;text-align:center;border:1px solid #ffffff22;border-radius:12px;background:#ffffff0d;padding:10px 8px;gap:6px}
+.grade>.linha:not(.larga) button{width:100%;margin-top:auto;white-space:normal}
+.ico{font-style:normal;font-size:32px;line-height:1.1}
 #aviso{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:40;background:#16a34a;padding:10px 16px;border-radius:14px;font-weight:700;font-size:14px;text-align:center;width:max-content;max-width:92vw;pointer-events:none}
 @media(max-width:600px){#controles{display:none}#dica{bottom:170px}#topo{font-size:12px}#obj{top:96px;font-size:12px}}
 
@@ -225,7 +232,7 @@ class SaveManager{
   static CHAVE='jrfilipinho_v1';
   static novo(){return{dinheiro:200,rep:50,dia:1,minuto:480,tutorial:false,jogou:false,melhorias:{},conq:{},
     estoque:{...Object.fromEntries(Object.entries(PRODUTOS).map(([k,p])=>[k,p.ini])),pb_popular:2,pb_sedan:1,pb_suv:0,pb_sensor:0,pb_camera:0},
-    cont:{semvaz:0,fusivel:0},ferramentasSeparadas:false,nivel:1,xp:0,combo:0,missoes:[],missoesDia:0,ajudante:false,ajudanteFeitos:0,camisa:0,fachada:0,letreiro:'JR FILIPINHO',stats:SaveManager.stats(),recorrentes:[]};}
+    cont:{semvaz:0,fusivel:0},deco:[],piso:0,parede:0,balcao:0,ferramentasSeparadas:false,nivel:1,xp:0,combo:0,missoes:[],missoesDia:0,ajudante:false,ajudanteFeitos:0,camisa:0,fachada:0,letreiro:'JR FILIPINHO',stats:SaveManager.stats(),recorrentes:[]};}
   static stats(){return{fat:0,pecas:0,servicos:[],notas:[],perdidos:0};}
   static cfgPadrao(){return{musica:.5,efeitos:.7,voz:.8,vozTom:.5,vozNome:'',qualidade:'auto',sens:1,vibra:true};}
   // valida cada campo: dados corrompidos voltam ao padrão sem derrubar o jogo
@@ -491,7 +498,7 @@ function criarMundo(scene){
   const col=(x,z,w,d,alto=false)=>colisores.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,alto});
   const plano=(w,d,tex,x,y,z,extra={})=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({map:tex,roughness:.8,...extra}));o.rotation.x=-Math.PI/2;o.position.set(x,y,z);o.receiveShadow=true;g.add(o);return o;};
   plano(80,60,ruidoTex('#6f7d5a',1500,20,15),0,-.03,0);
-  plano(18,14,ruidoTex('#b9bdc2',600,9,7,true),0,0,0,{roughness:.45});
+  const piso=plano(18,14,ruidoTex('#b9bdc2',600,9,7,true),0,0,0,{roughness:.45});
   plano(7.6,13,ruidoTex('#70757d',900,3,5),5.1,.005,.3);
   plano(60,3,ruidoTex('#a8a29a',900,30,1.5,true),0,.008,8.5);
   plano(60,6,ruidoTex('#33363c',2500,20,2),0,.006,13);
@@ -519,7 +526,7 @@ function criarMundo(scene){
   // porta de vidro (abre sozinha)
   const porta=[-.57,.57].map(x=>{const p=new THREE.Group();p.position.set(x,0,7);g.add(p);caixa(1.1,2.6,.05,vidroM,0,1.3,0,p);caixa(.05,.5,.1,mat(0xcccccc,{metalness:.9}),x<0?.4:-.4,1.2,.02,p);caixa(1.12,.07,.08,0x2b2f36,0,2.6,0,p);return p;});
   // balcão
-  caixa(3.2,1,.8,0x8a5a2e,-4.5,.5,2,g);caixa(3.4,.08,.95,mat(0x2e3440,{metalness:.5,roughness:.25}),-4.5,1.04,2,g);col(-4.5,2,3.4,.9);
+  const balcao=caixa(3.2,1,.8,0x8a5a2e,-4.5,.5,2,g);caixa(3.4,.08,.95,mat(0x2e3440,{metalness:.5,roughness:.25}),-4.5,1.04,2,g);col(-4.5,2,3.4,.9);
   placa('ATENDIMENTO',2,.3,'#ffc21a','#18202c',-4.5,.62,2.41,g);
   caixa(.45,.22,.4,0x2b2b2b,-5.3,1.19,2,g);caixa(.3,.18,.05,mat(0x3ddc84,{emissive:0x14522f}),-5.3,1.4,1.95,g);
   caixa(.6,.4,.05,0x111111,-3.6,1.38,2.05,g);placa('JR SISTEMA',.54,.34,'#1d6fd1','#fff',-3.6,1.38,2.02,g,Math.PI);
@@ -574,7 +581,7 @@ function criarMundo(scene){
     for(let i=-2;i<=2;i+=2)for(let y=1.2;y<h-.6;y+=1.5)caixa(1,.8,.05,0x2d4059,x+i*1.1,y,17.08,g);}
   for(const x of[-14,14]){cil(.08,.1,4,0x4a4f57,x,2,9.6,g);esfera(.22,mat(0xfff3b0,{emissive:0xffe58a}),x,4.1,9.6,g);
     for(const z of[-5,3]){cil(.18,.24,1.8,0x6b4a2b,x,.9,z,g);esfera(1.2,0x3f7d3a,x,2.5,z,g);}}
-  return{grupo:g,colisores,porta,enfeite,organizaveis,letreiro,fundoLetreiro};
+  return{grupo:g,colisores,porta,enfeite,organizaveis,letreiro,fundoLetreiro,piso,balcao,matParede:mp};
 }
 
 /* ============ PlayerController e CameraController ============ */
@@ -841,6 +848,11 @@ class InventoryManager{
       [{t:'Pedir urgente',f:()=>{this.g.eco.gastar(preco,true);depois();}}]);
   }
 }
+const ICONES=[['Ventosa','🪠'],['Pistola','🔫'],['Ferramentas','🧰'],['Estoque maior','📦'],['Reforma','🪴'],['SUV','🚙'],['Calibrador','📡'],['Juninho','🧢'],['Camisa','👕'],['Fachada','🎨'],
+  ['Lâmpada','💡'],['Lanterna','🚨'],['Fusível','⚡'],['calhas','🌧️'],['Acessório','🧽'],['Para-brisa','🪟'],
+  ['Cerâmica','⬜'],['Porcelanato','✨'],['Xadrez','🏁'],['Madeira','🪵'],['Creme','🟨'],['Azul claro','🟦'],['Cinza','⬛'],['mineiro','🟡'],['Branco','⚪'],['Preto','⚫'],['Vermelho','🔴'],
+  ['Toldo','⛱️'],['ABERTO','🟢'],['Totem','🪧'],['vitrine','🪞'],['Relógio','🕒'],['Quadros','🖼️'],['TV','📺'],['Bebedouro','🚰'],['refrigerante','🥤'],['Gôndola','🛍️'],['rodas','🛞']];
+const icone=html=>`<i class="ico">${(ICONES.find(([p])=>html.split('</b>')[0].includes(p))||[,'🔧'])[1]}</i>`;
 class EconomyManager{
   constructor(g){this.g=g;}
   gastar(v,peca){this.g.dados.dinheiro-=v;if(peca)this.g.dados.stats.pecas+=v;}
@@ -849,11 +861,12 @@ class EconomyManager{
   computador(){
     const d=this.g.dados,inv=this.g.inv;
     const corpo=this.g.ui.modal('🖥 Computador da loja',`<p>Caixa: <b>R$ ${d.dinheiro}</b> · Reputação ${Math.round(d.rep)}/100</p><div></div>`,[{t:'Fechar',c:'sec'}]);
-    const lista=corpo.lastElementChild;
-    const linha=(html,rot,ativo,fn)=>{const l=document.createElement('div');l.className='linha';l.innerHTML=`<span>${html}</span>`;const b=document.createElement('button');b.textContent=rot;b.disabled=!ativo;if(!ativo)b.style.opacity=.4;
-      b.onclick=()=>{fn();this.g.audio.sfx('caixa');this.g.salvar();this.computador();};l.appendChild(b);lista.appendChild(l);};
+    const lista=corpo.lastElementChild;lista.className='grade';
+    const linha=(html,rot,ativo,fn)=>{const l=document.createElement('div');l.className='linha';l.innerHTML=icone(html)+`<span>${html}</span>`;const b=document.createElement('button');b.textContent=rot;b.disabled=!ativo;if(!ativo)b.style.opacity=.4;
+      b.onclick=()=>{const y=$('modal').firstElementChild.scrollTop;fn();this.g.audio.sfx('caixa');this.g.salvar();this.computador();$('modal').firstElementChild.scrollTop=y;};l.appendChild(b);lista.appendChild(l);};
     lista.insertAdjacentHTML('beforeend','<h2 style="margin-top:8px">Melhorias</h2>');
     for(const[k,m]of Object.entries(MELHORIAS))linha(`<b>${m.nome}</b><br>${m.desc}`,d.melhorias[k]?'✓ Comprado':'R$ '+m.preco,!d.melhorias[k]&&d.dinheiro>=m.preco,()=>{this.gastar(m.preco);d.melhorias[k]=true;if(k==='visual')this.rep(10);this.g.aplicaMelhorias();});
+    const loja=document.createElement('button');loja.textContent='🏬 Decorar a loja';loja.className='larga';loja.style.cssText='width:100%;margin-bottom:8px';loja.onclick=()=>{this.g.audio.sfx('ui');this.g.decoracao.tela();};lista.prepend(loja);
     this.g.prog.computador(lista,linha);
     lista.insertAdjacentHTML('beforeend','<h2 style="margin-top:8px">Estoque e fornecedor</h2>');
     for(const k in d.estoque)linha(`${inv.nome(k)} — <b>${d.estoque[k]}</b>/${inv.limite()}`,'+1 · R$ '+inv.custo(k),d.estoque[k]<inv.limite()&&d.dinheiro>=inv.custo(k),()=>{this.gastar(inv.custo(k),true);d.estoque[k]++;});
@@ -1277,7 +1290,7 @@ class Progresso{
       const i=d[campo]%ops.length;let j=i;do j=(j+1)%ops.length;while(ops[j].at(-1)>d.nivel);
       linha(`<b>${rotulo}</b>: ${ops[i][0]}<br>Mais cores ao subir de nível`,'Trocar',true,()=>{d[campo]=j;this.g.aplicaVisual();});
     }
-    lista.insertAdjacentHTML('beforeend','<div class="linha"><span><b>Letreiro</b></span><input class="nome" maxlength="18" style="width:170px;padding:7px;border-radius:8px;-webkit-user-select:text;user-select:text"></div>');
+    lista.insertAdjacentHTML('beforeend','<div class="linha larga"><span><b>Letreiro</b></span><input class="nome" maxlength="18" style="width:170px;padding:7px;border-radius:8px;-webkit-user-select:text;user-select:text"></div>');
     const inp=lista.querySelector('input.nome');inp.value=d.letreiro;
     inp.onchange=()=>{d.letreiro=inp.value.trim().toUpperCase()||'JR FILIPINHO';this.g.aplicaVisual();this.g.salvar();};
   }
@@ -1415,6 +1428,84 @@ class Vida{
   }
 }
 
+/* ============ Decoração: visual de loja e compras pelo computador ============ */
+const ACABAMENTOS={
+  piso:{nome:'Piso',ops:[['Cerâmica cinza',0,'#b9bdc2',9,7],['Porcelanato claro',500,'#e8e6e1',7,5],['Xadrez de oficina',700,'xadrez',9,7],['Madeira',900,'#a9764a',5,10]]},
+  parede:{nome:'Parede',ops:[['Creme',0,0xffffff],['Azul claro',300,0xbfdcff],['Cinza moderno',300,0xc4c8cf],['Amarelo mineiro',300,0xffe39a]]},
+  balcao:{nome:'Balcão',ops:[['Madeira',0,0x8a5a2e],['Branco',400,0xe9e9ee],['Preto',500,0x1d1f24],['Vermelho JR',400,0xb3261e]]}
+};
+// id: [nome, preço, área que o jogador não atravessa (x, z, largura, fundo)]
+const ENFEITES={
+  toldo:['Toldo na fachada',450],
+  aberto:['Placa luminosa ABERTO',250],
+  totem:['Totem na calçada',600],
+  vitrine:['Produtos na vitrine',350,[-6.3,6.65,1.3,.45]],
+  relogio:['Relógio de parede',120],
+  quadros:['Quadros de carros antigos',180],
+  tv:['TV na parede',800],
+  bebedouro:['Bebedouro',220,[-3.15,6.55,.5,.5]],
+  refri:['Geladeira de refrigerante',650,[.5,-6.55,.95,.7]],
+  gondola:['Gôndola de acessórios',550,[-1.7,-1.9,2,.75]],
+  rodas:['Expositor de rodas',750,[-3.8,-3.9,1.9,.6]]
+};
+class Decoracao{
+  constructor(g){this.g=g;this.itens={};this.montaBase();for(const id in ENFEITES){const p=new THREE.Group();g.world.grupo.add(p);this[id](p);this.itens[id]=p;}}
+  // o que toda loja tem, sem precisar comprar
+  montaBase(){
+    const g=this.g.world.grupo,d=Math.PI/2;
+    caixa(2,.015,.9,0x7a1b15,0,.015,6.35,g);placa('BEM-VINDO',1.5,.3,'#7a1b15','#ffd23f',0,.03,6.35,g).rotation.x=-d;
+    caixa(2.4,.012,1,0x33415a,-4.6,.012,5.9,g);
+    const quadro=placa('TABELA DE SERVIÇOS',1.5,.3,'#18202c','#ffc21a',-8.98,1.95,2.45,g,d);quadro.renderOrder=1;
+    ['Para-brisa • a partir de R$ 450','Lanterna • R$ 290','Insulfilm • R$ 260','Farol e fusível • a partir de R$ 65'].forEach((t,i)=>placa(t,1.5,.2,'#ffffff','#18202c',-8.98,1.68-i*.21,2.45,g,d));
+    for(const[txt,x,z]of[['BALCÃO',-4.5,2],['PEÇAS E ACESSÓRIOS',-6,-3],['INSTALAÇÃO',5,2.8]]){
+      placa(txt,1.9,.3,'#1f4fa3','#ffffff',x,3.45,z+.01,g);placa(txt,1.9,.3,'#1f4fa3','#ffffff',x,3.45,z-.01,g,Math.PI);
+      for(const s of[-.8,.8])cil(.01,.01,.55,0x555555,x+s,3.87,z,g,6);}
+  }
+  toldo(p){for(let i=0;i<10;i++){const t=caixa(.66,.05,.9,i%2?0xffffff:0xb3261e,-7.37+i*.66,2.78,7.55,p);t.rotation.x=.3;}}
+  aberto(p){caixa(1.15,.45,.04,0x111111,-6.6,2.25,7.06,p);placa('ABERTO',1,.33,'#062b14','#4ade80',-6.6,2.25,7.09,p);placa('ABERTO',1,.33,'#062b14','#4ade80',-6.6,2.25,6.98,p,Math.PI);}
+  totem(p){caixa(.14,2.2,.14,0x3b4252,-8.6,1.1,7.55,p);caixa(1,1.3,.16,0x1f4fa3,-8.6,2.6,7.55,p);placa('JR',.9,.55,'#ffc21a','#b3261e',-8.6,2.9,7.64,p);placa('VIDROS',.9,.35,'#1f4fa3','#ffffff',-8.6,2.3,7.64,p);}
+  vitrine(p){for(const[x,c]of[[-6.7,0xfff3c0],[-5.9,0xd91f1f]]){caixa(.5,.6,.4,0xeeeeee,x,.3,6.65,p);caixa(.36,.2,.2,mat(c,{metalness:.5,roughness:.15}),x,.72,6.65,p);}}
+  relogio(p){const c=cil(.32,.32,.06,0x18202c,-8.97,2.85,2.45,p,24);c.rotation.z=Math.PI/2;cil(.27,.27,.07,0xffffff,-8.96,2.85,2.45,p,24).rotation.z=Math.PI/2;
+    caixa(.02,.2,.025,0x111111,-8.91,2.93,2.45,p);caixa(.02,.025,.15,0x111111,-8.91,2.85,2.52,p);}
+  quadros(p){[-3,-.6,5.5].forEach((z,i)=>{caixa(.05,.6,.95,0x2b2f36,-8.98,2.95,z,p);placa(['FUSCA 72','OPALA','KOMBI'][i],.85,.5,['#f2b705','#2a9d5c','#0ea5b7'][i],'#18202c',-8.94,2.95,z,p,Math.PI/2);});}
+  tv(p){caixa(1.45,.85,.06,0x0b0b0b,.55,2.7,-6.96,p);placa('⚽ CRUZEIRÃO x GALO',1.33,.72,'#14532d','#ffffff',.55,2.7,-6.92,p);}
+  bebedouro(p){caixa(.4,1,.4,0xe9e9ee,-3.15,.5,6.55,p);cil(.17,.17,.45,mat(0x6cc6ff,{transparent:true,opacity:.7}),-3.15,1.23,6.55,p);}
+  refri(p){caixa(.9,1.9,.65,0xc62828,.5,.95,-6.55,p);caixa(.7,1.3,.03,mat(0xa8e2f5,{transparent:true,opacity:.45}),.5,1.05,-6.2,p);
+    for(let i=0;i<3;i++)for(let j=0;j<4;j++)cil(.06,.06,.22,[0x111111,0xf2b705,0x2a9d5c][i],.28+j*.15,.65+i*.4,-6.3,p,8);
+    placa('GELADINHO',.8,.2,'#ffffff','#c62828',.5,1.8,-6.21,p);}
+  gondola(p){caixa(2,.9,.7,0x3b4252,-1.7,.45,-1.9,p);caixa(2.1,.06,.8,0x9aa3b2,-1.7,.93,-1.9,p);
+    for(let i=0;i<10;i++)caixa(.28,.26,.22,[0xd9372c,0x1f6fd1,0xf2b705,0x2a9d5c][i%4],-2.48+(i%5)*.39,1.09,-2.07+(i/5|0)*.33,p);
+    placa('OFERTA',1,.3,'#ffc21a','#b3261e',-1.7,.55,-1.54,p);}
+  rodas(p){caixa(1.9,.1,.55,0x3b4252,-3.8,.05,-3.9,p);for(let i=0;i<3;i++){const x=-4.4+i*.6;
+    cil(.29,.29,.2,0x141414,x,.39,-3.9,p,20).rotation.x=Math.PI/2;cil(.17,.17,.23,mat(0xc4c9cf,{metalness:.9,roughness:.2}),x,.39,-3.9,p,8).rotation.x=Math.PI/2;}
+    placa('RODAS',.9,.22,'#18202c','#ffc21a',-3.8,.82,-3.9,p);}
+  aplicar(){
+    const d=this.g.dados,w=this.g.world;
+    for(const id in this.itens)this.itens[id].visible=d.deco.includes(id);
+    w.colisores=w.colisores.filter(c=>!c.deco);
+    for(const id of d.deco){const a=ENFEITES[id]?.[2];if(a)w.colisores.push({x0:a[0]-a[2]/2,x1:a[0]+a[2]/2,z0:a[1]-a[3]/2,z1:a[1]+a[3]/2,deco:true});}
+    const op=k=>ACABAMENTOS[k].ops[d[k]]||ACABAMENTOS[k].ops[0];
+    w.matParede.color.set(op('parede')[2]);w.balcao.material=mat(op('balcao')[2]);
+    const[,,cor,rx,ry]=op('piso');
+    if(this.pisoAtual!==cor){this.pisoAtual=cor;w.piso.material.map?.dispose();
+      w.piso.material.map=cor==='xadrez'?textura(256,256,(c,W,H)=>{c.fillStyle='#e9e9e9';c.fillRect(0,0,W,H);c.fillStyle='#2b2f36';c.fillRect(0,0,W/2,H/2);c.fillRect(W/2,H/2,W/2,H/2);},rx,ry):ruidoTex(cor,600,rx,ry,true);
+      w.piso.material.needsUpdate=true;}
+  }
+  tela(){
+    const g=this.g,d=g.dados;g.ui.dono=null;
+    const corpo=g.ui.modal('🏬 Decorar a loja',`<p>Caixa: <b>R$ ${d.dinheiro}</b> · Cada novidade melhora a reputação</p><div></div>`,[{t:'Voltar ao computador',c:'sec',f:()=>g.eco.computador()}]);
+    const lista=corpo.lastElementChild;lista.className='grade';const titulo=t=>lista.insertAdjacentHTML('beforeend',`<h2 style="margin-top:8px">${t}</h2>`);
+    const linha=(html,rot,ativo,fn)=>{const l=document.createElement('div');l.className='linha';l.innerHTML=icone(html)+`<span>${html}</span>`;const b=document.createElement('button');b.textContent=rot;b.disabled=!ativo;if(!ativo)b.style.opacity=.4;
+      b.onclick=()=>{const janela=$('modal').firstElementChild,y=janela.scrollTop;fn();this.aplicar();g.audio.sfx('caixa');g.tarefaFeita();this.tela();$('modal').firstElementChild.scrollTop=y;};l.appendChild(b);lista.appendChild(l);};
+    const comprar=(id,preco)=>{g.eco.gastar(preco);d.deco.push(id);g.eco.rep(2);};
+    for(const[k,a]of Object.entries(ACABAMENTOS)){titulo(a.nome);
+      a.ops.forEach(([nome,preco],i)=>{const id=k+i,tem=!preco||d.deco.includes(id),usando=d[k]===i;
+        linha(`<b>${nome}</b>`,usando?'✓ Usando':tem?'Usar':'R$ '+preco,!usando&&(tem||d.dinheiro>=preco),()=>{if(!tem)comprar(id,preco);d[k]=i;});});}
+    titulo('Móveis e enfeites');
+    for(const[id,[nome,preco]]of Object.entries(ENFEITES)){const tem=d.deco.includes(id);linha(`<b>${nome}</b>`,tem?'✓ Comprado':'R$ '+preco,!tem&&d.dinheiro>=preco,()=>comprar(id,preco));}
+  }
+}
+
 /* ============ GameManager ============ */
 class GameManager{
   constructor(){
@@ -1432,7 +1523,7 @@ class GameManager{
     this.cli=new CustomerManager(this);this.dialogo=new DialogueManager(this);this.serv=new ServiceManager(this);this.parabrisa=new WindshieldService(this);
     this.rapidos=new QuickServiceManager(this);this.mini=new MiniGames(this);this.eco=new EconomyManager(this);this.conq=new AchievementManager(this);
     this.inv=new InventoryManager(this);this.tutorial=new TutorialManager(this);
-    this.vida=new Vida(this);this.prog=new Progresso(this);this.ajudante=new Ajudante(this);
+    this.decoracao=new Decoracao(this);this.vida=new Vida(this);this.prog=new Progresso(this);this.ajudante=new Ajudante(this);
     this.criaEfeitos();this.entradas();this.qualidade();this.aplicaMelhorias();this.aplicaVisual();this.menu();
     this.relogio=performance.now();this.fpsT=0;this.fpsN=0;this.nivelAuto=0;this.vaziaT=0;this.ambT=3;this.ruaT=5;this.autoSaveT=0;this.contextoPerdido=false;
     requestAnimationFrame(t=>this.loop(t));
@@ -1483,7 +1574,7 @@ class GameManager{
     w.grupo.remove(w.letreiro);w.letreiro.geometry.dispose();w.letreiro.material.map?.dispose();w.letreiro.material.dispose();
     w.letreiro=placa(d.letreiro,8,1.15,cor,'#ffd23f',-1,3.95,7.14,w.grupo);
   }
-  aplicaMelhorias(){this.world.enfeite.visible=!!this.dados.melhorias.visual;}
+  aplicaMelhorias(){this.world.enfeite.visible=!!this.dados.melhorias.visual;this.decoracao?.aplicar();}
   qualidade(){
     const q=this.cfg.qualidade,n=q==='alta'?0:q==='media'?1:q==='baixa'?2:(this.nivelAuto||0);
     const limite=innerWidth<700?1.35:1.75;this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,limite,[2,1.25,.85][n]));
