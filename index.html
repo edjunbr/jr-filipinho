@@ -406,6 +406,7 @@ function animar(h,estado,dt){
   if(estado==='andar')passo(.55,.5);
   else if(estado==='correr'){passo(.9,.9);alvo.ax=[-1.2,-1.2];alvo.tx=.2;}
   else if(estado==='carregar'||estado==='cansado'){if(estado==='cansado'){passo(.35,0);alvo.tx=.22;alvo.cx=.25;}alvo.bx=[-1.05,-1.05];alvo.bz=[.12,-.12];alvo.ax=[-.45,-.45];}
+  else if(estado==='sentado'){alvo.px=[-1.5,-1.5];alvo.jx=[1.5,1.5];alvo.ax=[-.9,-.9];alvo.bx=[-.3,-.3];alvo.y=-.42;}
   else if(estado==='pegar'){alvo.tx=.45;alvo.bx=[0,-1.3];}
   else if(estado==='segurar')alvo.bx=[0,-.5];
   else if(estado==='falar'){alvo.bx=[-.3+Math.sin(f*2)*.25,-.5+Math.sin(f*2.6)*.35];alvo.ax=[-.9,-1];alvo.cy=Math.sin(f)*.12;}
@@ -501,6 +502,12 @@ function criarMundo(scene){
   const parede=(x,z,w,d,h=3.3)=>{caixa(w,h,d,mp,x,h/2,z,g);caixa(w+.02,.5,d+.02,0x1f4fa3,x,.25,z,g);col(x,z,w,d,true);};
   parede(0,-7.1,18.4,.2);parede(-9.1,0,.2,14);parede(9.1,0,.2,14);
   parede(-8.3,7,1.4,.2);parede(1.9,7,1.4,.2);parede(8.3,7,1.4,.2);
+  // telhado e fechamento até ele (sem sombra, para a loja continuar clara)
+  const forro=(w,h,d,cor,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:cor}));o.position.set(x,y,z);g.add(o);return o;};
+  forro(18.5,.12,14.4,0xcfc8b8,0,4.2,0);
+  for(const x of[-6,0,6])forro(.18,.1,14.2,0x8f887a,x,4.1,0);
+  forro(18.4,.85,.18,0xe0d9c8,0,3.73,-7.1);forro(18.4,.85,.16,0x1f4fa3,0,3.73,7);
+  for(const x of[-9.1,9.1])forro(.18,.85,14,0xd6cfbe,x,3.73,0);
   // vitrine
   const vidroM=mat(0xa8e2f5,{transparent:true,opacity:.22,metalness:.7,roughness:.05});
   caixa(6.4,.6,.2,0x8c2f23,-4.4,.3,7,g);caixa(6.4,2.1,.05,vidroM,-4.4,1.65,7,g);col(-4.4,7,6.4,.2,true);
@@ -617,7 +624,10 @@ class CameraController{
       for(let s=.3;s<livre;s+=.12){const x=alvo.x+d.x*s,y=alvo.y+d.y*s,z=alvo.z+d.z*s;if(y<3.3&&x>c.x0-.2&&x<c.x1+.2&&z>c.z0-.2&&z<c.z1+.2){livre=Math.max(.5,s-.15);break;}}}
     const pos=alvo.clone().addScaledVector(d,livre);
     if(livre<2)pos.y+=(2-livre)*.7;
+    // dentro da loja a câmera fica abaixo do telhado
+    if(Math.abs(pos.x)<9.3&&Math.abs(pos.z)<7.3)pos.y=Math.min(pos.y,3.8);
     this.olho.lerp(pos,Math.min(1,dt*10));this.alvo.lerp(alvo,Math.min(1,dt*14));
+    if(Math.abs(this.olho.x)<9.3&&Math.abs(this.olho.z)<7.3)this.olho.y=Math.min(this.olho.y,3.8);
     this.cam.position.copy(this.olho);this.cam.lookAt(this.alvo);
   }
 }
@@ -963,7 +973,7 @@ class CustomerManager{
         if(c.carro){c.h.root.visible=false;if(!c.carroSaindo){c.carroSaindo=true;c.rotaCarro=[V(5,9.8),V(9,11.6),V(34,11.8)];g.audio.sfx('carro');}else if(!c.rotaCarro.length)this.remover(c);}
         else this.remover(c);
       }
-      if(c.h.root.visible)animar(c.h,anim,dt);
+      if(c.h.root.visible){const faz=g.vida.cliente(c,dt);if(faz&&anim!=='andar')anim=faz;animar(c.h,anim,dt);}
     }
     // chegada aleatória e controlada
     if(g.dados.tutorial&&g.dados.minuto<1050){
@@ -1310,6 +1320,101 @@ class Ajudante{
   }
 }
 
+/* ============ Vida: rua movimentada, clientes se mexendo e clima ============ */
+const BANCO=[{x:-5.1,z:6.3},{x:-4.1,z:6.3}];
+class Vida{
+  constructor(g){
+    this.g=g;this.nubladoT=0;this.trovaoT=8;this.clarao=0;this.arcoT=0;this.choveu=false;this.pamonhaT=25;
+    const cena=g.scene,semSombra=o=>o.traverse(x=>x.castShadow=false);
+    // banco de espera
+    caixa(1.9,.08,.5,0x8a5a2e,-4.6,.4,6.35,cena);caixa(1.9,.45,.07,0x8a5a2e,-4.6,.75,6.62,cena);
+    for(const x of[-5.45,-3.75])caixa(.08,.4,.45,0x3b4252,x,.2,6.35,cena);
+    g.world.colisores.push({x0:-5.55,x1:-3.65,z0:6.1,z1:6.7});
+    // gente passando na calçada
+    this.gente=[0,1,2,3,4].map(i=>{
+      const h=criarPessoa({pele:pick([0xf0c4a0,0xc98d62,0x8d5a3a,0x5e3a24]),camisa:pick([0xd9372c,0x2a9d5c,0xf2b705,0x7c3aed,0xe76f9b,0x0ea5b7]),
+        calca:pick([0x334b6b,0x222222,0x6b5b45]),sapato:0x222222,cabelo:pick([0x1a100a,0x4a2c17,0x777777]),fem:i%2===0});
+      const guarda=new THREE.Group();h.root.add(guarda);cil(.02,.02,.9,0x333333,.22,1.65,0,guarda);
+      malha(new THREE.ConeGeometry(.65,.3,10),mat(pick([0xd9372c,0x1f4fa3,0x17181c,0xf2b705])),.1,2.2,0,guarda);
+      semSombra(h.root);cena.add(h.root);
+      const p={h,guarda,dir:i%2?1:-1,vel:rnd(.9,1.6),z:i%2?8.2:9.1};h.root.position.set(rnd(-26,26),0,p.z);return p;});
+    // moto e ônibus
+    const moto=new THREE.Group();
+    for(const x of[-.55,.55])cil(.28,.28,.12,0x141414,x,.28,0,moto,16).rotation.x=Math.PI/2;
+    caixa(.9,.25,.25,0xd9372c,0,.55,0,moto);caixa(.3,.55,.35,0x1f4fa3,-.05,1,0,moto);esfera(.2,0xf2b705,.02,1.42,0,moto);
+    const bus=new THREE.Group();
+    caixa(6,2.1,1.7,0xf2b705,0,1.5,0,bus);caixa(5.4,.7,1.74,0x2d4059,-.15,1.95,0,bus);caixa(6.02,.2,1.72,0x1f4fa3,0,1,0,bus);
+    for(const x of[-2,2])for(const z of[-.8,.8])cil(.45,.45,.2,0x141414,x,.45,z,bus,16).rotation.x=Math.PI/2;
+    placa('JARDIM MINEIRO',2.6,.3,'#18202c','#ffd23f',0,2.4,-.87,bus,Math.PI);
+    const pamonha=criarCarro('popular',false);pamonha.rotation.y=-Math.PI/2;
+    caixa(.6,.3,.3,0xdddddd,0,1.65,0,pamonha);placa('PAMONHA',1.4,.35,'#15803d','#ffd23f',-.86,.85,0,pamonha,-Math.PI/2);
+    this.veiculos=[{o:moto,z:13.5,vel:11,t:6},{o:bus,z:15.2,vel:5,t:18},{o:pamonha,z:13.6,vel:2.6,t:30,pamonha:true}];
+    for(const v of this.veiculos){semSombra(v.o);v.o.visible=false;v.o.position.set(-34,0,v.z);cena.add(v.o);}
+    // arco-íris depois da chuva
+    this.arco=new THREE.Group();this.arco.position.set(0,0,27);this.arco.visible=false;cena.add(this.arco);
+    [0xef4444,0xf97316,0xfacc15,0x22c55e,0x3b82f6,0x8b5cf6].forEach((c,i)=>this.arco.add(new THREE.Mesh(new THREE.TorusGeometry(15-i*.45,.22,6,48,Math.PI),
+      new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.55,fog:false}))));
+  }
+  update(dt){this.rua(dt);this.clima(dt);}
+  rua(dt){
+    const chove=this.g.chuva.visible;
+    for(const p of this.gente){
+      const o=p.h.root;o.position.x+=p.dir*p.vel*(chove?1.6:1)*dt;o.rotation.y=p.dir*Math.PI/2;
+      if(Math.abs(o.position.x)>28){p.dir=-Math.sign(o.position.x);p.vel=rnd(.9,1.6);}
+      p.guarda.visible=chove;animar(p.h,'andar',dt);
+    }
+    for(const v of this.veiculos){
+      if(v.t>0){v.t-=dt;continue;}
+      v.o.visible=true;v.o.position.x+=v.vel*dt;
+      if(v.pamonha&&this.g.modo==='jogo'){this.pamonhaT-=dt;
+        if(Math.abs(v.o.position.x)<9&&this.pamonhaT<=0&&!this.g.ui.aberto){this.pamonhaT=40;this.g.ui.balao(v.o,'Ói a pamonha! Pamonha fresquinha, uai!',3.5);}}
+      if(v.o.position.x>34){v.o.position.x=-34;v.o.visible=false;v.t=rnd(14,45);if(v.pamonha){v.t=rnd(70,140);this.pamonhaT=0;}}
+    }
+  }
+  clima(dt){
+    const g=this.g,chove=g.chuva.visible,jogo=g.modo==='jogo';
+    if(this.nubladoT>0)this.nubladoT-=dt;else if(jogo&&Math.random()<dt/90)this.nubladoT=rnd(25,55);
+    if(chove){this.choveu=true;this.trovaoT-=dt;
+      if(this.trovaoT<=0){this.trovaoT=rnd(6,14);this.clarao=.25;g.audio.ruido(1.6,90,1.2);}}
+    else if(this.choveu){this.choveu=false;this.arcoT=30;if(jogo)g.ui.aviso('🌈 A chuva passou, ó o arco-íris!','#0e7490');}
+    if(this.arcoT>0)this.arcoT-=dt;this.arco.visible=this.arcoT>0;
+    if(this.clarao>0){this.clarao-=dt;g.hemi.intensity=1.9;}
+  }
+  /* ---- o que o cliente faz enquanto espera ---- */
+  cliente(c,dt){
+    const g=this.g,h=c.h,o=h.root;
+    const larga=()=>{for(const k in h.itens)h.itens[k].visible=false;c.faz=null;};
+    if(c.estado!=='esperando'){
+      if(c.casa){c.casa=null;larga();if(c.estado!=='saindo')c.rota=[];}
+      return null;
+    }
+    if(c.tutorial)return null;
+    if(!c.casa){c.casa={x:o.position.x,z:o.position.z};c.vida=rnd(3,7);c.faz=null;}
+    if(!c.reclamou&&c.pac<c.paciencia*.35){c.reclamou=true;g.ui.balao(o,pick(['Uai, vai demorar muito?','Ô sô, tô esperando!','Cês esqueceram de mim?']));}
+    if(c.rota.length)return null;
+    const p=g.player.pos,perto=Math.hypot(p.x-o.position.x,p.z-o.position.z)<2.2;
+    if(perto||g.ui.aberto){if(c.faz){larga();c.vida=rnd(3,6);}return null;}
+    c.vida-=dt;
+    if(c.vida<=0){
+      const antes=c.faz;larga();c.vida=rnd(5,10);
+      const volta=()=>{c.rota=[V(c.casa.x,c.casa.z)];c.vida=rnd(3,6);};
+      if(antes==='sentado'||antes==='cafe'){volta();return null;}
+      const vaga=BANCO.findIndex((b,i)=>!g.cli.lista.some(x=>x!==c&&x.banco===i));
+      const op=pick(['celular','cocar','sentado','cafe','passeia']);c.banco=null;
+      if(op==='sentado'&&vaga>=0){c.banco=vaga;c.rota=[V(BANCO[vaga].x,5.7),V(BANCO[vaga].x,BANCO[vaga].z)];c.faz='sentado';c.vida=rnd(10,18);}
+      else if(op==='cafe'){c.rota=[V(-6.6,5.5),V(-7.5,5.9)];c.faz='cafe';c.vida=rnd(6,9);}
+      else if(op==='passeia'){c.rota=[V(rnd(-2,.8),rnd(-1,4)),V(c.casa.x,c.casa.z)];}
+      else{c.faz=op==='sentado'?'celular':op;c.vida=rnd(4,7);}
+      return null;
+    }
+    if(!c.faz)return null;
+    if(c.faz==='sentado'){o.rotation.y=Math.PI;return'sentado';}
+    if(c.faz==='cafe')h.itens.cafe.visible=true;
+    if(c.faz==='celular')h.itens.celular.visible=true;
+    return c.faz;
+  }
+}
+
 /* ============ GameManager ============ */
 class GameManager{
   constructor(){
@@ -1327,7 +1432,7 @@ class GameManager{
     this.cli=new CustomerManager(this);this.dialogo=new DialogueManager(this);this.serv=new ServiceManager(this);this.parabrisa=new WindshieldService(this);
     this.rapidos=new QuickServiceManager(this);this.mini=new MiniGames(this);this.eco=new EconomyManager(this);this.conq=new AchievementManager(this);
     this.inv=new InventoryManager(this);this.tutorial=new TutorialManager(this);
-    this.prog=new Progresso(this);this.ajudante=new Ajudante(this);
+    this.vida=new Vida(this);this.prog=new Progresso(this);this.ajudante=new Ajudante(this);
     this.criaEfeitos();this.entradas();this.qualidade();this.aplicaMelhorias();this.aplicaVisual();this.menu();
     this.relogio=performance.now();this.fpsT=0;this.fpsN=0;this.nivelAuto=0;this.vaziaT=0;this.ambT=3;this.ruaT=5;this.autoSaveT=0;this.contextoPerdido=false;
     requestAnimationFrame(t=>this.loop(t));
@@ -1546,7 +1651,7 @@ class GameManager{
       const s=new THREE.Mesh(new THREE.CircleGeometry(rnd(.25,.4),9),new THREE.MeshBasicMaterial({color:0x5a4632,transparent:true,opacity:.65}));
       s.rotation.x=-Math.PI/2;s.position.set(rnd(-6.5,1.5),.02,rnd(-4,0));this.scene.add(s);this.sujeiras.push(s);}
     // desafio: chuva
-    if(this.chuvaT>0)this.chuvaT-=dt;else if(!this.tutorial.ativo()&&Math.random()<dtJogo/420){this.chuvaT=35;this.ui.aviso('🌧 Chuva chegando! Cliente molhado tem menos paciência.','#1e3a8a');this.cli.lista.forEach(c=>c.pac*=.85);}
+    if(this.chuvaT>0)this.chuvaT-=dt;else if(!this.tutorial.ativo()&&Math.random()<dtJogo/260){this.chuvaT=35;this.ui.aviso('🌧 Chuva chegando! Cliente molhado tem menos paciência.','#1e3a8a');this.cli.lista.forEach(c=>c.pac*=.85);}
     this.clima(d.minuto);
     // som ambiente
     this.ambT-=dt;if(this.ambT<=0){this.ambT=rnd(2,6);this.audio.sfx('ambiente');}
@@ -1558,6 +1663,7 @@ class GameManager{
     this.scene.background.copy(ceu);this.scene.fog.color.copy(ceu);
     this.sol.position.set(-12+24*t,16-tarde*9,9);this.sol.intensity=(chove?.35:.75)-tarde*.3;this.sol.color.set(0xffffff).lerp(new THREE.Color(0xff9a55),tarde);
     this.hemi.intensity=.75-tarde*.2;this.chuva.visible=chove;
+    if(!chove&&this.vida?.nubladoT>0){ceu.lerp(new THREE.Color(0x9aa7b5),.7);this.scene.background.copy(ceu);this.scene.fog.color.copy(ceu);this.sol.intensity*=.6;}
   }
   hud(vazia){
     const d=this.dados,h=d.minuto/60|0,m=d.minuto%60|0,s=this.serv.atual;
@@ -1588,6 +1694,7 @@ class GameManager{
       this.update(dt);this.cam.update(dt);this.ui.update(dt);
       if(this.modo==='jogo'&&!this.pausado){this.autoSaveT+=dt;if(this.autoSaveT>=30){this.autoSaveT=0;this.salvar();}}
       if(!this.pausado){
+        this.vida.update(dt);
         [this.fest,this.agua].forEach(p=>this.particulas(p,dt));
         if(this.chuva.visible){const a=this.chuva.geometry.attributes.position.array;for(let i=1;i<a.length;i+=3){a[i]-=12*dt;if(a[i]<0)a[i]=9;}this.chuva.geometry.attributes.position.needsUpdate=true;}
         // carros passando na rua
