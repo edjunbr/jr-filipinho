@@ -64,6 +64,8 @@ select{padding:6px;border-radius:8px}
 .grade>h2{margin:10px 0 0;font-size:16px;text-align:left;border-bottom:2px solid #ffc21a55;padding-bottom:4px}
 .grade>.linha:not(.larga){flex-direction:column;justify-content:flex-start;text-align:center;border:1px solid #ffffff22;border-radius:12px;background:#ffffff0d;padding:10px 8px;gap:6px}
 .grade>.linha:not(.larga) button{width:100%;margin-top:auto;white-space:normal}
+.abas{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin:8px 0 10px}
+.abas button{font-size:14px;padding:10px 4px}
 .ico{font-style:normal;font-size:32px;line-height:1.1}
 #aviso{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:40;background:#16a34a;padding:10px 16px;border-radius:14px;font-weight:700;font-size:14px;text-align:center;width:max-content;max-width:92vw;pointer-events:none}
 @media(max-width:600px){#controles{display:none}#dica{bottom:170px}#topo{font-size:12px}#obj{top:96px;font-size:12px}}
@@ -859,17 +861,21 @@ class EconomyManager{
   receber(v){this.g.dados.dinheiro+=v;this.g.dados.stats.fat+=v;this.g.audio.sfx('pago');this.g.vibra(60);}
   rep(v){this.g.dados.rep=clamp(this.g.dados.rep+v,0,100);}
   computador(){
-    const d=this.g.dados,inv=this.g.inv;
-    const corpo=this.g.ui.modal('🖥 Computador da loja',`<p>Caixa: <b>R$ ${d.dinheiro}</b> · Reputação ${Math.round(d.rep)}/100</p><div></div>`,[{t:'Fechar',c:'sec'}]);
-    const lista=corpo.lastElementChild;lista.className='grade';
+    const d=this.g.dados,inv=this.g.inv;this.aba=this.aba||'estoque';
+    const corpo=this.g.ui.modal('🖥 Computador da loja',`<p>Caixa: <b>R$ ${d.dinheiro}</b> · Reputação ${Math.round(d.rep)}/100</p><div class="abas"></div><div class="grade"></div>`,[{t:'Fechar',c:'sec'}]);
+    const lista=corpo.lastElementChild,abas=lista.previousElementSibling;
+    for(const[id,nome]of[['estoque','📦 Estoque'],['melhorias','🔧 Melhorias'],['cores','🎨 Cores'],['moveis','🛋️ Móveis']]){
+      const b=document.createElement('button');b.textContent=nome;if(id!==this.aba)b.className='sec';
+      b.onclick=()=>{this.aba=id;this.g.audio.sfx('ui');this.computador();};abas.appendChild(b);}
     const linha=(html,rot,ativo,fn)=>{const l=document.createElement('div');l.className='linha';l.innerHTML=icone(html)+`<span>${html}</span>`;const b=document.createElement('button');b.textContent=rot;b.disabled=!ativo;if(!ativo)b.style.opacity=.4;
-      b.onclick=()=>{const y=$('modal').firstElementChild.scrollTop;fn();this.g.audio.sfx('caixa');this.g.salvar();this.computador();$('modal').firstElementChild.scrollTop=y;};l.appendChild(b);lista.appendChild(l);};
-    lista.insertAdjacentHTML('beforeend','<h2 style="margin-top:8px">Melhorias</h2>');
-    for(const[k,m]of Object.entries(MELHORIAS))linha(`<b>${m.nome}</b><br>${m.desc}`,d.melhorias[k]?'✓ Comprado':'R$ '+m.preco,!d.melhorias[k]&&d.dinheiro>=m.preco,()=>{this.gastar(m.preco);d.melhorias[k]=true;if(k==='visual')this.rep(10);this.g.aplicaMelhorias();});
-    const loja=document.createElement('button');loja.textContent='🏬 Decorar a loja';loja.className='larga';loja.style.cssText='width:100%;margin-bottom:8px';loja.onclick=()=>{this.g.audio.sfx('ui');this.g.decoracao.tela();};lista.prepend(loja);
-    this.g.prog.computador(lista,linha);
-    lista.insertAdjacentHTML('beforeend','<h2 style="margin-top:8px">Estoque e fornecedor</h2>');
-    for(const k in d.estoque)linha(`${inv.nome(k)} — <b>${d.estoque[k]}</b>/${inv.limite()}`,'+1 · R$ '+inv.custo(k),d.estoque[k]<inv.limite()&&d.dinheiro>=inv.custo(k),()=>{this.gastar(inv.custo(k),true);d.estoque[k]++;});
+      b.onclick=()=>{const y=$('modal').firstElementChild.scrollTop;fn();this.g.audio.sfx('caixa');this.g.tarefaFeita();this.computador();$('modal').firstElementChild.scrollTop=y;};l.appendChild(b);lista.appendChild(l);};
+    const titulo=t=>lista.insertAdjacentHTML('beforeend',`<h2>${t}</h2>`);
+    if(this.aba==='estoque')for(const k in d.estoque)linha(`<b>${inv.nome(k).replace('Para-brisa: ','Para-brisa<br>')}</b><br>Tem ${d.estoque[k]} de ${inv.limite()}`,'+1 · R$ '+inv.custo(k),d.estoque[k]<inv.limite()&&d.dinheiro>=inv.custo(k),()=>{this.gastar(inv.custo(k),true);d.estoque[k]++;});
+    if(this.aba==='melhorias'){
+      for(const[k,m]of Object.entries(MELHORIAS))linha(`<b>${m.nome}</b><br>${m.desc}`,d.melhorias[k]?'✓ Comprado':'R$ '+m.preco,!d.melhorias[k]&&d.dinheiro>=m.preco,()=>{this.gastar(m.preco);d.melhorias[k]=true;if(k==='visual')this.rep(10);this.g.aplicaMelhorias();});
+      this.g.prog.computador(lista,linha);}
+    if(this.aba==='cores'){this.g.prog.personalizar(lista,linha);this.g.decoracao.acabamentos(linha,titulo);}
+    if(this.aba==='moveis')this.g.decoracao.moveis(linha);
   }
 }
 class AchievementManager{
@@ -1285,7 +1291,10 @@ class Progresso{
     const nv=this.g.ajudante.nivel();
     if(!d.ajudante)linha(`<b>Contratar o Juninho</b><br>Atende o balcão sozinho e aprende com o tempo. Salário: R$ ${SALARIO_AJUDANTE}/dia`,d.nivel<3?'🔒 Nível 3':'R$ '+PRECO_AJUDANTE,d.nivel>=3&&d.dinheiro>=PRECO_AJUDANTE,()=>{this.g.eco.gastar(PRECO_AJUDANTE);d.ajudante=true;});
     else linha(`<b>Juninho</b> — nível ${nv}<br>${nv===1?'Faz vendas':nv===2?'Faz vendas, lâmpadas e fusíveis':'Faz vendas e todos os serviços rápidos, menos insulfilm e som'} · ${d.ajudanteFeitos} atendimentos`,'✓ Contratado',false,()=>{});
-    titulo('Personalizar');
+  }
+  personalizar(lista,linha){
+    const d=this.d,titulo=t=>lista.insertAdjacentHTML('beforeend',`<h2>${t}</h2>`);
+    titulo('Uniforme e fachada');
     for(const[campo,rotulo,ops] of[['camisa','Camisa',CAMISAS],['fachada','Fachada',FACHADAS]]){
       const i=d[campo]%ops.length;let j=i;do j=(j+1)%ops.length;while(ops[j].at(-1)>d.nivel);
       linha(`<b>${rotulo}</b>: ${ops[i][0]}<br>Mais cores ao subir de nível`,'Trocar',true,()=>{d[campo]=j;this.g.aplicaVisual();});
@@ -1491,18 +1500,16 @@ class Decoracao{
       w.piso.material.map=cor==='xadrez'?textura(256,256,(c,W,H)=>{c.fillStyle='#e9e9e9';c.fillRect(0,0,W,H);c.fillStyle='#2b2f36';c.fillRect(0,0,W/2,H/2);c.fillRect(W/2,H/2,W/2,H/2);},rx,ry):ruidoTex(cor,600,rx,ry,true);
       w.piso.material.needsUpdate=true;}
   }
-  tela(){
-    const g=this.g,d=g.dados;g.ui.dono=null;
-    const corpo=g.ui.modal('🏬 Decorar a loja',`<p>Caixa: <b>R$ ${d.dinheiro}</b> · Cada novidade melhora a reputação</p><div></div>`,[{t:'Voltar ao computador',c:'sec',f:()=>g.eco.computador()}]);
-    const lista=corpo.lastElementChild;lista.className='grade';const titulo=t=>lista.insertAdjacentHTML('beforeend',`<h2 style="margin-top:8px">${t}</h2>`);
-    const linha=(html,rot,ativo,fn)=>{const l=document.createElement('div');l.className='linha';l.innerHTML=icone(html)+`<span>${html}</span>`;const b=document.createElement('button');b.textContent=rot;b.disabled=!ativo;if(!ativo)b.style.opacity=.4;
-      b.onclick=()=>{const janela=$('modal').firstElementChild,y=janela.scrollTop;fn();this.aplicar();g.audio.sfx('caixa');g.tarefaFeita();this.tela();$('modal').firstElementChild.scrollTop=y;};l.appendChild(b);lista.appendChild(l);};
-    const comprar=(id,preco)=>{g.eco.gastar(preco);d.deco.push(id);g.eco.rep(2);};
+  comprar(id,preco){const g=this.g;g.eco.gastar(preco);g.dados.deco.push(id);g.eco.rep(2);}
+  acabamentos(linha,titulo){
+    const d=this.g.dados;
     for(const[k,a]of Object.entries(ACABAMENTOS)){titulo(a.nome);
       a.ops.forEach(([nome,preco],i)=>{const id=k+i,tem=!preco||d.deco.includes(id),usando=d[k]===i;
-        linha(`<b>${nome}</b>`,usando?'✓ Usando':tem?'Usar':'R$ '+preco,!usando&&(tem||d.dinheiro>=preco),()=>{if(!tem)comprar(id,preco);d[k]=i;});});}
-    titulo('Móveis e enfeites');
-    for(const[id,[nome,preco]]of Object.entries(ENFEITES)){const tem=d.deco.includes(id);linha(`<b>${nome}</b>`,tem?'✓ Comprado':'R$ '+preco,!tem&&d.dinheiro>=preco,()=>comprar(id,preco));}
+        linha(`<b>${nome}</b>`,usando?'✓ Usando':tem?'Usar':'R$ '+preco,!usando&&(tem||d.dinheiro>=preco),()=>{if(!tem)this.comprar(id,preco);d[k]=i;this.aplicar();});});}
+  }
+  moveis(linha){
+    const d=this.g.dados;
+    for(const[id,[nome,preco]]of Object.entries(ENFEITES)){const tem=d.deco.includes(id);linha(`<b>${nome}</b>`,tem?'✓ Comprado':'R$ '+preco,!tem&&d.dinheiro>=preco,()=>{this.comprar(id,preco);this.aplicar();});}
   }
 }
 
